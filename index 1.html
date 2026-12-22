@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 外部との通信をブラウザ側で禁止する設定（Ver.1.0から変更なし） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F7F5EF">
+<title>kazokushisan</title>
+<style>
+  :root{
+    --ivory:#F7F5EF; --green:#386641; --green-deep:#2A4D31; --beige:#E8DFD0; --gold:#C4A35A;
+    --card:#FFFFFF; --text:#2B2A22; --sub:#6A6556; --line:#E8DFD0; --soft:#F4EEE1;
+    --bad:#A5483B; --bad-bg:#FBEEEA;
+    --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho",Georgia,serif;
+    --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--ivory);color:var(--text);font:16px/1.7 var(--sans);
+    -webkit-tap-highlight-color:rgba(56,102,65,.15);
+    padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+            calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  }
+  body.modal-open{overflow:hidden}
+  .wrap{max-width:880px;margin:0 auto}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;opacity:0}
+
+  /* ---- ヘッダー ---- */
+  .hero{text-align:center;padding:20px 0 24px}
+  .logo{width:56px;height:56px;margin-bottom:6px}
+  h1{font-family:var(--serif);font-weight:600;font-size:30px;letter-spacing:.06em;color:var(--green)}
+  .tagline{color:var(--sub);font-size:15px}
+  .ver{display:inline-block;margin-top:8px;padding:1px 12px;border:1px solid var(--gold);border-radius:999px;
+    font-size:12px;color:var(--sub);letter-spacing:.06em}
+
+  /* ---- カード ---- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 20px;margin-bottom:18px;
+    box-shadow:0 1px 2px rgba(56,102,65,.05),0 8px 24px rgba(56,102,65,.06)}
+  h2{font-size:17px;font-weight:700;color:var(--green);margin-bottom:14px;padding-left:12px;
+    border-left:4px solid var(--gold);line-height:1.4}
+  h3{font-size:15px}
+  .lead{font-size:14px;color:var(--sub);margin:-4px 0 6px}
+
+  /* ---- 入力 ---- */
+  .groups{display:grid;gap:0 40px}
+  .group-title{font-size:13px;color:var(--green);font-weight:700;letter-spacing:.08em;margin:18px 0 2px}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;
+    border-bottom:1px dashed var(--beige)}
+  .item label{flex:1;font-size:15px;line-height:1.4}
+  .field{flex:0 0 clamp(8.5rem,44%,11rem);display:flex;align-items:center;background:#fff;
+    border:1.5px solid #D8CDB6;border-radius:14px;padding:0 12px;min-height:50px}
+  .field:focus-within{border-color:var(--green);box-shadow:0 0 0 3px rgba(196,163,90,.35)}
+  .field.invalid{border-color:var(--bad);background:var(--bad-bg)}
+  .field input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);
+    font:inherit;font-size:18px;text-align:right;min-height:46px;font-variant-numeric:tabular-nums;
+    -webkit-appearance:none;appearance:none;-moz-appearance:textfield}
+  .field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .unit{font-size:13px;color:var(--sub);margin-left:6px;white-space:nowrap}
+  .savebar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;
+    margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+  .save-status{flex:1 1 220px;font-size:13px;color:var(--sub);line-height:1.5}
+  .save-status::before{content:"●";color:var(--green);margin-right:6px;font-size:10px;vertical-align:1px}
+  .save-status.warn{color:var(--bad)}
+  .save-status.warn::before{color:var(--bad)}
+
+  /* ---- ボタン ---- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;
+    border-radius:14px;border:1.5px solid var(--green);background:#fff;color:var(--green);
+    font:inherit;font-size:16px;font-weight:700;cursor:pointer;-webkit-appearance:none;appearance:none}
+  .btn:active{transform:scale(.98);opacity:.9}
+  .btn.primary{background:var(--green);color:#fff}
+  .btn.small{min-height:44px;font-size:14px;padding:0 16px}
+  .btn.danger-fill{background:var(--bad);border-color:var(--bad);color:#fff}
+  .btn:focus-visible,.fab:focus-visible,input[type=range]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .btn-col{display:grid;gap:12px}
+  .hint{font-size:13px;color:var(--sub);margin-top:4px}
+  .msg{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.6;background:var(--soft)}
+  .msg.err{background:var(--bad-bg);color:var(--bad)}
+  .msg.ok{background:#EAF2EB;color:var(--green-deep)}
+
+  /* ---- 警告・注意書き ---- */
+  .alert{background:var(--bad-bg);border:1.5px solid var(--bad);color:var(--bad);border-radius:16px;
+    padding:14px 16px;margin-bottom:18px;font-size:15px}
+  .alert p+p{margin-top:4px}
+  .inline-alert{background:var(--bad-bg);border-left:4px solid var(--bad);color:var(--bad);
+    border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14px}
+  .disclaimer{margin-top:14px;padding:12px 14px;background:var(--soft);border-radius:12px;font-size:13px;color:var(--sub)}
+
+  /* ---- 結果 ---- */
+  .big{font-family:var(--serif);font-size:42px;font-weight:600;color:var(--green);line-height:1.3;
+    font-variant-numeric:tabular-nums}
+  .big small{font-family:var(--sans);font-size:15px;color:var(--sub);margin-left:6px;font-weight:400}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px;padding:5px 0;
+    border-bottom:1px dotted var(--beige)}
+  .row:last-child{border-bottom:0}
+  .row span:first-child{color:var(--sub)}
+  .row span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .good{color:var(--green)}
+  .bad{color:var(--bad)}
+  .goals{display:grid;gap:18px;margin-bottom:18px}
+  .goals .card{margin:0}
+  .rate{font-family:var(--serif);font-size:36px;font-weight:600;line-height:1.2}
+  .pill{display:inline-block;margin-left:8px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;
+    vertical-align:middle;background:var(--beige);color:var(--text)}
+  .pill.ok{background:var(--green);color:#fff}
+  .bar{height:10px;background:var(--beige);border-radius:5px;overflow:hidden;margin:8px 0 12px}
+  .bar i{display:block;height:100%;background:var(--green);border-radius:5px}
+
+  /* ---- グラフ ---- */
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--sub);margin-bottom:8px}
+  .legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .legend .dia{background:#fff;border:2px solid var(--green);transform:rotate(45deg) scale(.8);border-radius:1px}
+  #chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+  .c-grid{stroke:#EFE8DA}
+  .c-tick{fill:var(--sub);font-size:11px}
+  .b-inv{fill:var(--green)}
+  .b-cash{fill:var(--gold)}
+  .b-bad{fill:var(--bad)}
+  .c-goal{fill:#fff;stroke:var(--green-deep);stroke-width:2}
+  .c-sel{fill:var(--green);opacity:.1}
+  .picker{margin-top:12px}
+  .picker label{display:flex;justify-content:space-between;font-size:14px;color:var(--sub)}
+  .picker output{color:var(--green);font-weight:700}
+  input[type=range]{width:100%;height:44px;accent-color:var(--green);background:transparent}
+  #picked{margin-top:6px}
+  .note{font-size:13px;color:var(--sub)}
+
+  /* ---- 表 ---- */
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -8px;padding:0 8px}
+  table{width:100%;min-width:540px;border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums}
+  th,td{padding:10px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);background:#fff}
+  th{color:var(--sub);font-weight:600;font-size:13px;background:var(--soft)}
+  th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1}
+  tr.mark td{background:var(--soft);font-weight:600}
+  td small{display:block;font-size:11px;color:var(--bad);font-weight:700;line-height:1.2}
+  td.neg{color:var(--bad);font-weight:700}
+
+  /* ---- 注意書き・フッター ---- */
+  .notes ul{margin-left:20px;font-size:14px;color:var(--sub)}
+  .notes li{margin-bottom:6px}
+  .notes strong{color:var(--text)}
+  footer{text-align:center;font-size:12px;color:var(--sub);padding:8px 0}
+
+  /* ---- 上へ戻るボタン（親指が届く右下） ---- */
+  .fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));
+    width:54px;height:54px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:22px;
+    box-shadow:0 6px 18px rgba(42,77,49,.35);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+  .fab.on{opacity:1;pointer-events:auto}
+  body.modal-open .fab{opacity:0;pointer-events:none}
+
+  /* ---- 確認ダイアログ ---- */
+  .backdrop{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:rgba(43,42,34,.5);
+    display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom))}
+  .modal{background:#fff;border-radius:24px;width:100%;max-width:480px;max-height:85vh;overflow:auto;padding:24px 20px 20px}
+  .modal h3{font-size:18px;color:var(--green);margin-bottom:8px}
+  .dlg-text{font-size:15px;margin-bottom:12px}
+  .dlg-details{background:var(--soft);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+  .dlg-details dt{color:var(--sub);font-size:12px;margin-top:6px}
+  .dlg-details dt:first-child{margin-top:0}
+  .dlg-details dd{font-weight:600;overflow-wrap:anywhere}
+  .dlg-actions{display:grid;gap:10px}
+
+  @media (min-width:600px){
+    .backdrop{align-items:center}
+    .btn-col{grid-template-columns:1fr 1fr}
+  }
+  @media (min-width:820px){
+    .groups{grid-template-columns:repeat(3,1fr)}
+    .goals{grid-template-columns:repeat(3,1fr)}
+    .card{padding:26px 28px}
+  }
+  @media (prefers-reduced-motion:reduce){.fab{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+
+  <header class="hero">
+    <svg class="logo" viewBox="0 0 56 56" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#fff" stroke="#386641" stroke-width="2.5"/>
+      <circle cx="28" cy="28" r="19" fill="none" stroke="#E8DFD0" stroke-width="1.5"/>
+      <path d="M28 10 L34 28 L28 46 L22 28 Z" fill="#386641"/>
+      <path d="M28 10 L34 28 L28 28 Z" fill="#C4A35A"/>
+      <circle cx="28" cy="28" r="2.6" fill="#fff"/>
+    </svg>
+    <h1>kazokushisan</h1>
+    <p class="tagline">家族の資産シミュレーター</p>
+    <span class="ver">Ver.1.1</span>
+  </header>
+
+  <section class="card" id="inputCard" aria-labelledby="inputTitle">
+    <h2 id="inputTitle">入力項目</h2>
+    <p class="lead">初期値は架空のサンプルです。ご自身の数字に書き換えてください。入力内容はこの端末の中だけに保存され、外部へは送信されません。</p>
+    <div class="groups" id="inputs"></div>
+    <div class="savebar">
+      <p class="save-status" id="saveStatus" role="status" aria-live="polite"></p>
+      <button type="button" class="btn small" id="resetBtn">初期値に戻す</button>
+    </div>
+  </section>
+
+  <section class="alert" id="error" role="alert" hidden></section>
+
+  <main id="results">
+    <section class="card" aria-labelledby="sumTitle">
+      <h2 id="sumTitle">60歳時点の予想資産</h2>
+      <div class="big" id="total"></div>
+      <div id="summary"></div>
+      <div id="shortWarn"></div>
+      <p class="disclaimer">※ 運用結果は保証されません。実際の資産は、ここに表示する予想を下回ることがあります。</p>
+    </section>
+
+    <div class="goals" id="goals"></div>
+
+    <section class="card" aria-labelledby="chartTitle">
+      <h2 id="chartTitle">資産推移（60歳まで）</h2>
+      <div class="legend">
+        <span><b style="background:#386641"></b>投資資産</span>
+        <span><b style="background:#C4A35A"></b>現金</span>
+        <span><b style="background:#A5483B"></b>資金不足（現金マイナス）</span>
+        <span><b class="dia"></b>目標</span>
+      </div>
+      <div id="chart"></div>
+      <div class="picker">
+        <label for="ageSlider"><span>年齢を選んで内訳を見る</span><output id="ageOut" for="ageSlider"></output></label>
+        <input type="range" id="ageSlider" step="1">
+      </div>
+      <div id="picked"></div>
+      <p class="note">グラフをタップしても選べます。単位：万円</p>
+    </section>
+
+    <section class="card" aria-labelledby="tableTitle">
+      <h2 id="tableTitle">年齢別の資産額（万円）</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="年齢別の資産額の表（横にスクロールできます）">
+        <table>
+          <caption class="sr-only">年齢別の資産額（万円）</caption>
+          <thead><tr><th scope="col">年齢</th><th scope="col">総資産</th><th scope="col">投資</th><th scope="col">現金</th><th scope="col">元本</th><th scope="col">運用益</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <section class="card" id="dataCard" aria-labelledby="dataTitle">
+    <h2 id="dataTitle">バックアップと復元</h2>
+    <p class="lead">機種変更や、ブラウザのデータを消す前に、バックアップを作っておくと安心です。</p>
+    <div class="btn-col">
+      <button type="button" class="btn primary" id="backupBtn">バックアップを保存</button>
+      <button type="button" class="btn" id="restoreBtn">バックアップから復元</button>
+    </div>
+    <p class="hint">iPhoneでは保存先に「“ファイル”に保存」を選べます。バックアップには入力した資産の数値が含まれるため、取り扱いにご注意ください。</p>
+    <div id="dataMsg" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card notes" aria-labelledby="noteTitle">
+    <h2 id="noteTitle">ご注意・計算条件</h2>
+    <ul>
+      <li><strong>運用結果は保証されません。</strong>実際の資産は元本を下回ることがあります。</li>
+      <li>利回りは投資資産のみに適用し、毎年同じ率で複利計算します。</li>
+      <li>積立と現金の増減は毎年末に反映します（積立分の運用益は翌年から）。</li>
+      <li>積立額は現金から差し引きません。現金増減には、積立後の残りの増減を入力してください。</li>
+      <li>税金・手数料・物価上昇は考慮していません。</li>
+      <li>元本は「現在の投資資産＋今後の積立額＋現金」です。現時点の含み益は元本に含みます。</li>
+      <li>目標を達成できるかの判定は、万円未満を四捨五入する前の数値で行います。</li>
+      <li>入力内容はこの端末のこのブラウザの中にだけ保存します。ブラウザのデータ削除や、長く開かなかった場合などに消えることがあるため、定期的にバックアップをお取りください。</li>
+    </ul>
+  </section>
+
+  <footer>kazokushisan Ver.1.1 ・ 入力内容は外部へ送信されません</footer>
+</div>
+
+<button type="button" class="fab" id="toTop" aria-label="入力欄へ戻る">↑</button>
+<input type="file" id="restoreFile" class="sr-only" accept="application/json,.json" tabindex="-1" aria-hidden="true">
+
+<script>
+(function () {
+  "use strict";
+
+  /* =====================================================================
+     0. 基本設定
+     ===================================================================== */
+  var APP_ID = "kazokushisan";
+  var APP_VERSION = "1.1";
+  var SCHEMA_VERSION = 1;               // 保存データの形式番号（形式を変えたら上げる）
+  var STORAGE_KEY = "kazokushisan.data";
+  var MAX_FILE_BYTES = 64 * 1024;       // バックアップファイルの上限
+  var END_AGE = 60;
+  var EPS = 1e-7;                       // 浮動小数点の誤差だけを吸収する極小値（万円単位の丸めではない）
+
+  /* 入力項目の定義。項目を増やすときはここに1行足せば、
+     入力欄・検証・自動保存・バックアップ・復元がまとめて対応する。 */
+  var GROUPS = [
+    { id: "now",    title: "いまの状況" },
+    { id: "yearly", title: "毎年のお金" },
+    { id: "goal",   title: "将来の目標" }
+  ];
+  var FIELDS = [
+    { id: "age",     group: "now",    label: "現在の年齢",         def: 35,   unit: "歳",   min: 18,      max: 59,      integer: true, mode: "numeric" },
+    { id: "inv",     group: "now",    label: "現在の投資資産",     def: 1200, unit: "万円", min: 0,       max: 1000000, mode: "decimal" },
+    { id: "cash",    group: "now",    label: "現在の現金資産",     def: 300,  unit: "万円", min: 0,       max: 1000000, mode: "decimal" },
+    { id: "add",     group: "yearly", label: "年間投資積立額",     def: 120,  unit: "万円", min: 0,       max: 100000,  mode: "decimal" },
+    { id: "cashAdd", group: "yearly", label: "年間現金増減額",     def: 0,    unit: "万円", min: -100000, max: 100000 },   // マイナス入力があるためinputmodeなし
+    { id: "rate",    group: "yearly", label: "想定年間運用利回り", def: 4,    unit: "%",    min: -20,     max: 20 },
+    { id: "g40",     group: "goal",   label: "40歳時点の資産目標", def: 2400, unit: "万円", min: 0,       max: 10000000, mode: "decimal", goalAge: 40 },
+    { id: "g45",     group: "goal",   label: "45歳時点の資産目標", def: 3600, unit: "万円", min: 0,       max: 10000000, mode: "decimal", goalAge: 45 },
+    { id: "g50",     group: "goal",   label: "50歳時点の資産目標", def: 5000, unit: "万円", min: 0,       max: 10000000, mode: "decimal", goalAge: 50 }
+  ];
+  var GOAL_FIELDS = FIELDS.filter(function (f) { return f.goalAge; });
+
+  /* 将来の拡張口：家計収支・教育費・旅行費・車購入費などはここに追加する。
+     apply(age, v) は「その年の年末に加わる金額（万円）」を { cash: ±数値, inv: ±数値 } で返す。
+     例）{ id: "car", apply: function (age, v) { return { cash: age === 45 ? -300 : 0 }; } }
+     ※ 必要年間積立の逆算は「積立額に対して結果が一次式」である前提のため、
+        残高に応じて金額が変わる項目を足す場合は逆算の方法を見直すこと。 */
+  var YEARLY_ADJUSTERS = [];
+
+  /* =====================================================================
+     1. 小さな道具（HTML文字列は一切組み立てず、DOMで作る）
+     ===================================================================== */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function $(id) { return document.getElementById(id); }
+  function make(ns, tag, attrs, kids) {
+    var n = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var val = attrs[k];
+        if (val === null || val === undefined) return;
+        if (k === "text") n.textContent = val; else n.setAttribute(k, val);
+      });
+    }
+    (kids || []).forEach(function (c) {
+      if (c === null || c === undefined) return;
+      n.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return n;
+  }
+  function h(tag, attrs, kids) { return make(null, tag, attrs, kids); }
+  function s(tag, attrs, kids) { return make(SVGNS, tag, attrs, kids); }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function fill(n, kids) { clear(n); kids.forEach(function (k) { if (k) n.appendChild(k); }); }
+
+  function fmt(n) { return (Math.round(n) || 0).toLocaleString("ja-JP"); }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function stamp(d) {
+    return d.getFullYear() + "/" + pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) + " " +
+           pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }
+  function fileStamp(d) {
+    return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" +
+           pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+  }
+  function isPlainObject(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
+  function row(label, value, cls) {
+    return h("div", { "class": "row" }, [h("span", { text: label }), h("span", { "class": cls || "", text: value })]);
+  }
+
+  /* =====================================================================
+     2. 計算（Ver.1.0と同じ結果）
+     ===================================================================== */
+  function simulate(v, addOverride) {
+    var add = addOverride === undefined ? v.add : addOverride;
+    var out = [], inv = v.inv, cash = v.cash, paid = v.inv, r = v.rate / 100;
+    for (var age = v.age; age <= END_AGE; age++) {
+      if (age > v.age) {
+        inv = inv * (1 + r) + add;   // 運用してから、年末に積立
+        cash += v.cashAdd;
+        paid += add;
+        YEARLY_ADJUSTERS.forEach(function (a) {
+          var d = a.apply(age, v) || {};
+          cash += d.cash || 0;
+          inv += d.inv || 0;
+          paid += d.inv || 0;
+        });
+      }
+      out.push({ age: age, inv: inv, cash: cash, total: inv + cash, principal: paid + cash, gain: inv - paid });
+    }
+    return out;
+  }
+
+  // 目標額に届くための年間積立額。結果は積立額の一次式なので、積立0と積立1の2回の計算から逆算できる
+  function requiredAdd(v, goal, age) {
+    var i = age - v.age;
+    var t0 = simulate(v, 0)[i].total;
+    var slope = simulate(v, 1)[i].total - t0;
+    if (!(slope > 0)) return 0;
+    return Math.max(0, (goal - t0) / slope);
+  }
+
+  // 達成判定は丸め前の数値で行う
+  function judgeGoal(total, goal) {
+    return {
+      ok: total >= goal - EPS,
+      rate: goal > 0 ? total / goal * 100 : 100,
+      gap: goal - total
+    };
+  }
+
+  /* =====================================================================
+     3. 入力値の検証（画面入力・自動保存データ・バックアップで共通）
+     ===================================================================== */
+  function range(n) { return n.toLocaleString("ja-JP"); }
+  function checkValue(f, n) {
+    if (typeof n !== "number" || !isFinite(n) || n < f.min || n > f.max) {
+      return f.label + "は " + range(f.min) + "〜" + range(f.max) + " の数値を入力してください。";
+    }
+    if (f.integer && Math.floor(n) !== n) return f.label + "は整数で入力してください。";
+    return null;
+  }
+  function validateInputs(obj) {
+    var values = {}, messages = [];
+    FIELDS.forEach(function (f) {
+      var has = Object.prototype.hasOwnProperty.call(obj, f.id);
+      var msg = has ? checkValue(f, obj[f.id]) : f.label + "がありません。";
+      if (msg) messages.push(msg); else values[f.id] = obj[f.id];
+    });
+    return { ok: messages.length === 0, values: values, messages: messages };
+  }
+
+  /* =====================================================================
+     4. 保存データの形式（自動保存とバックアップで同じ形式）
+     ===================================================================== */
+  function buildEnvelope(values) {
+    var inputs = {};
+    FIELDS.forEach(function (f) { inputs[f.id] = values[f.id]; });
+    return { app: APP_ID, appVersion: APP_VERSION, schemaVersion: SCHEMA_VERSION,
+             savedAt: new Date().toISOString(), inputs: inputs };
+  }
+  // 将来 schemaVersion を上げたとき、古い形式をここで現行形式に変換する
+  function migrate(env) { return env; }
+
+  function fail(message) { return { ok: false, error: message }; }
+  function parseEnvelope(text) {
+    if (typeof text !== "string" || text.length === 0) return fail("ファイルが空です。");
+    if (text.length > MAX_FILE_BYTES) return fail("ファイルが大きすぎます。");
+    var data;
+    try { data = JSON.parse(text); } catch (e) { return fail("JSON形式として読み込めませんでした。"); }
+    if (!isPlainObject(data) || data.app !== APP_ID) return fail("kazokushisanのバックアップファイルではありません。");
+    var ver = data.schemaVersion;
+    if (typeof ver !== "number" || !Number.isInteger(ver) || ver < 1) return fail("バージョン情報が正しくありません。");
+    if (ver > SCHEMA_VERSION) {
+      return fail("より新しいバージョン（形式" + ver + "）で作られたファイルのため読み込めません。アプリを最新版に更新してください。");
+    }
+    data = migrate(data);
+    if (!isPlainObject(data.inputs)) return fail("入力データが見つかりません。");
+    var check = validateInputs(data.inputs);
+    if (!check.ok) return fail("入力値が正しくありません。" + check.messages.slice(0, 3).join(""));
+    var t = typeof data.savedAt === "string" ? Date.parse(data.savedAt) : NaN;
+    return { ok: true, inputs: check.values, savedAt: isNaN(t) ? null : new Date(t) };
+  }
+
+  /* =====================================================================
+     5. 端末内の自動保存（localStorage）。失敗しても計算は止めない
+     ===================================================================== */
+  var Store = {
+    area: function () { try { return window.localStorage || null; } catch (e) { return null; } },
+    load: function () {
+      var a = Store.area();
+      if (!a) return { status: "unavailable" };
+      var raw;
+      try { raw = a.getItem(STORAGE_KEY); } catch (e) { return { status: "unavailable" }; }
+      if (raw === null) return { status: "none" };
+      var p = parseEnvelope(raw);
+      return p.ok ? { status: "ok", inputs: p.inputs, savedAt: p.savedAt } : { status: "corrupt" };
+    },
+    save: function (values) {
+      var a = Store.area();
+      if (!a) return { status: "unavailable" };
+      try {
+        var env = buildEnvelope(values);
+        a.setItem(STORAGE_KEY, JSON.stringify(env));
+        return { status: "ok", at: new Date(env.savedAt) };
+      } catch (e) { return { status: "failed" }; }
+    }
+  };
+
+  var lastSaved = null;
+  function showSaveStatus(kind) {
+    var el = $("saveStatus");
+    var when = lastSaved ? stamp(lastSaved) : "なし";
+    var texts = {
+      none:        "まだ保存されたデータはありません。入力すると自動で保存されます。",
+      restored:    "前回のデータを読み込みました（最終保存：" + when + "）",
+      saved:       "自動保存しました（最終保存：" + when + "）",
+      invalid:     "入力に誤りがあるため保存していません（最終保存：" + when + "）",
+      unavailable: "この端末では自動保存が使えません。計算はそのままお使いいただけます。必要に応じてバックアップをご利用ください。",
+      failed:      "自動保存に失敗しました。計算は引き続きお使いいただけます。必要に応じてバックアップをご利用ください。",
+      corrupt:     "保存データを読み込めなかったため、初期値で開始しました。"
+    };
+    el.textContent = texts[kind];
+    el.className = "save-status" + (kind === "unavailable" || kind === "failed" || kind === "corrupt" || kind === "invalid" ? " warn" : "");
+  }
+
+  /* =====================================================================
+     6. 入力欄
+     ===================================================================== */
+  var inputs = {};
+  function buildForm() {
+    var root = $("inputs");
+    GROUPS.forEach(function (g) {
+      var box = h("div", { "class": "group" }, [h("h3", { "class": "group-title", text: g.title })]);
+      FIELDS.filter(function (f) { return f.group === g.id; }).forEach(function (f) {
+        var input = h("input", { type: "number", id: "f_" + f.id, step: "any", autocomplete: "off",
+                                 enterkeyhint: "done", min: String(f.min), max: String(f.max) });
+        if (f.mode) input.setAttribute("inputmode", f.mode);
+        input.value = String(f.def);
+        input.addEventListener("keydown", function (e) { if (e.key === "Enter") input.blur(); });
+        var field = h("div", { "class": "field" }, [input, h("span", { "class": "unit", text: f.unit })]);
+        inputs[f.id] = { input: input, field: field };
+        box.appendChild(h("div", { "class": "item" }, [h("label", { "for": input.id, text: f.label }), field]));
+      });
+      root.appendChild(box);
+    });
+  }
+  function setForm(values) {
+    FIELDS.forEach(function (f) { inputs[f.id].input.value = String(values[f.id]); });
+  }
+  function defaults() {
+    var d = {};
+    FIELDS.forEach(function (f) { d[f.id] = f.def; });
+    return d;
+  }
+  function readForm() {
+    var values = {}, errors = [];
+    FIELDS.forEach(function (f) {
+      var text = inputs[f.id].input.value.trim();
+      var n = text === "" ? NaN : Number(text);
+      var msg = checkValue(f, n);
+      if (msg) errors.push({ id: f.id, msg: msg }); else values[f.id] = n;
+    });
+    return { values: values, errors: errors };
+  }
+
+  /* =====================================================================
+     7. 画面の描画
+     ===================================================================== */
+  var ctx = { v: null, rows: [], picked: END_AGE };
+  var lastChartW = 0;
+
+  function renderSummary() {
+    var v = ctx.v, last = ctx.rows[ctx.rows.length - 1];
+    var total = $("total");
+    clear(total);
+    total.appendChild(document.createTextNode(fmt(last.total)));
+    total.appendChild(h("small", { text: "万円" }));
+
+    fill($("summary"), [
+      row("投資資産", fmt(last.inv) + " 万円"),
+      row(last.cash < 0 ? "現金（資金不足）" : "現金", fmt(last.cash) + " 万円", last.cash < 0 ? "bad" : ""),
+      row("元本", fmt(last.principal) + " 万円"),
+      row("運用益", fmt(last.gain) + " 万円", last.gain < 0 ? "bad" : "good")
+    ]);
+
+    var short = ctx.rows.filter(function (d) { return d.cash < 0; })[0];
+    fill($("shortWarn"), [short ? h("div", { "class": "inline-alert" }, [
+      "⚠ 資金不足：" + short.age + "歳で現金がマイナスになります（" + END_AGE + "歳時点：" + fmt(last.cash) + " 万円）。"
+    ]) : null]);
+    return v;
+  }
+
+  function renderGoals() {
+    var v = ctx.v, box = $("goals");
+    clear(box);
+    GOAL_FIELDS.forEach(function (f) {
+      var age = f.goalAge, goal = v[f.id];
+      var card = h("section", { "class": "card" });
+      card.appendChild(h("h2", { text: age + "歳の目標" }));
+      if (age < v.age) {
+        card.appendChild(h("p", { "class": "note", text: "現在の年齢を過ぎているため対象外です。" }));
+        box.appendChild(card);
+        return;
+      }
+      var years = age - v.age, d = ctx.rows[years], j = judgeGoal(d.total, goal);
+      var pct = Math.floor(j.rate * 10) / 10;
+      var shown = j.ok ? Math.max(100, pct) : Math.min(99.9, pct);
+      card.appendChild(h("div", { "class": "rate " + (j.ok ? "good" : "") }, [
+        shown.toFixed(1) + "%",
+        h("span", { "class": "pill" + (j.ok ? " ok" : ""), text: j.ok ? "達成見込み" : "未達" })
+      ]));
+      var bar = h("div", { "class": "bar" }, [h("i")]);
+      bar.firstChild.style.width = Math.max(0, Math.min(100, j.rate)) + "%";
+      card.appendChild(bar);
+      card.appendChild(row("目標額", fmt(goal) + " 万円"));
+      // 未達のときは「表示する予想資産＋不足金額＝目標額」になるよう、予想資産を切り捨てて表示する
+      card.appendChild(row("予想資産", (j.ok ? fmt(d.total) : fmt(Math.floor(d.total))) + " 万円"));
+      card.appendChild(j.ok
+        ? row("超過額", "+" + fmt(Math.floor(Math.max(0, d.total - goal))) + " 万円", "good")
+        : row("不足金額", fmt(Math.ceil(j.gap)) + " 万円", "bad"));
+      if (years > 0) {
+        card.appendChild(row("必要な年間積立", fmt(Math.ceil(requiredAdd(v, goal, age) - 1e-9)) + " 万円"));
+      }
+      box.appendChild(card);
+    });
+  }
+
+  function renderChart() {
+    var box = $("chart"), rows = ctx.rows, v = ctx.v;
+    var W = Math.max(280, box.clientWidth || 320);
+    lastChartW = W;
+    var H = W < 500 ? 340 : 400, L = 48, R = 6, T = 14, B = 28;
+
+    var goalAt = {};
+    GOAL_FIELDS.forEach(function (f) { if (f.goalAge >= v.age) goalAt[f.goalAge] = v[f.id]; });
+
+    var highs = [], lows = [0];
+    rows.forEach(function (d) {
+      highs.push(Math.max(0, d.inv) + Math.max(0, d.cash));
+      lows.push(Math.min(0, d.cash));
+      if (goalAt[d.age] !== undefined) highs.push(goalAt[d.age]);
+    });
+    var max = Math.max.apply(null, highs.concat(1)), min = Math.min.apply(null, lows);
+    var raw = (max - min) / 4, pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    var step = [1, 2, 2.5, 5, 10].map(function (m) { return m * pow; }).filter(function (x) { return x >= raw; })[0];
+    max = Math.ceil(max / step) * step;
+    min = Math.floor(min / step) * step;
+
+    var slot = (W - L - R) / rows.length, bw = Math.min(slot * 0.72, 28);
+    function y(n) { return T + (max - n) / (max - min) * (H - T - B); }
+    function bar(x, from, to, cls) {
+      return s("rect", { x: x, y: y(to), width: bw, height: Math.max(0, y(from) - y(to)), "class": cls });
+    }
+
+    var last = rows[rows.length - 1];
+    var svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img",
+      "aria-label": "年齢別の資産推移グラフ。" + v.age + "歳から" + END_AGE + "歳まで。" + END_AGE + "歳時点の総資産は" + fmt(last.total) + "万円。" });
+
+    for (var g = min; g <= max + step / 2; g += step) {
+      svg.appendChild(s("line", { x1: L, x2: W - R, y1: y(g), y2: y(g), "class": "c-grid" }));
+      svg.appendChild(s("text", { x: L - 6, y: y(g) + 4, "text-anchor": "end", "class": "c-tick" }, [fmt(g)]));
+    }
+    rows.forEach(function (d, i) {
+      var cx = L + slot * i + slot / 2, x = cx - bw / 2, inv = Math.max(0, d.inv);
+      if (ctx.picked === d.age) {
+        svg.appendChild(s("rect", { x: cx - slot / 2, y: T, width: slot, height: H - T - B, "class": "c-sel" }));
+      }
+      svg.appendChild(bar(x, 0, inv, "b-inv"));
+      svg.appendChild(d.cash >= 0 ? bar(x, inv, inv + d.cash, "b-cash") : bar(x, d.cash, 0, "b-bad"));
+      if (goalAt[d.age] !== undefined) {
+        var gy = y(goalAt[d.age]);
+        svg.appendChild(s("path", { d: "M" + cx + " " + (gy - 7) + "l6 7l-6 7l-6 -7z", "class": "c-goal" }));
+      }
+      if (d.age % 5 === 0) {
+        svg.appendChild(s("text", { x: cx, y: H - 8, "text-anchor": "middle", "class": "c-tick" }, [d.age + "歳"]));
+      }
+      svg.appendChild(s("rect", { x: cx - slot / 2, y: T, width: slot, height: H - T - B,
+                                  fill: "transparent", "data-age": String(d.age) }));
+    });
+    fill(box, [svg]);
+  }
+
+  function renderPicked() {
+    var p = ctx.rows.filter(function (d) { return d.age === ctx.picked; })[0];
+    $("ageOut").textContent = ctx.picked + "歳";
+    $("ageSlider").value = String(ctx.picked);
+    fill($("picked"), p ? [
+      row(p.age + "歳の総資産", fmt(p.total) + " 万円"),
+      row("投資資産", fmt(p.inv) + " 万円"),
+      row(p.cash < 0 ? "現金（資金不足）" : "現金", fmt(p.cash) + " 万円", p.cash < 0 ? "bad" : "")
+    ] : []);
+  }
+
+  function renderTable() {
+    var marks = {};
+    GOAL_FIELDS.forEach(function (f) { marks[f.goalAge] = true; });
+    var body = $("tbody");
+    clear(body);
+    ctx.rows.forEach(function (d) {
+      var short = d.cash < -0.5;
+      var ageCell = h("td", {}, [d.age + "歳", short ? h("small", { text: "資金不足" }) : null]);
+      var tr = h("tr", { "class": marks[d.age] ? "mark" : "" }, [ageCell]);
+      [d.total, d.inv, d.cash, d.principal, d.gain].forEach(function (n) {
+        tr.appendChild(h("td", { "class": n < -0.5 ? "neg" : "", text: fmt(n) }));
+      });
+      body.appendChild(tr);
+    });
+  }
+
+  /* =====================================================================
+     8. 再計算と自動保存
+     ===================================================================== */
+  function update(opts) {
+    var save = !opts || opts.save !== false;
+    var r = readForm();
+
+    FIELDS.forEach(function (f) { inputs[f.id].field.classList.remove("invalid"); });
+    r.errors.forEach(function (e) { inputs[e.id].field.classList.add("invalid"); });
+
+    var errBox = $("error");
+    if (r.errors.length) {
+      fill(errBox, r.errors.map(function (e) { return h("p", { text: e.msg }); }));
+      errBox.hidden = false;
+      $("results").hidden = true;
+      if (save) showSaveStatus("invalid");
+      return;
+    }
+    errBox.hidden = true;
+    $("results").hidden = false;
+
+    ctx.v = r.values;
+    ctx.rows = simulate(r.values);
+    var slider = $("ageSlider");
+    slider.min = String(r.values.age);
+    slider.max = String(END_AGE);
+    if (ctx.picked < r.values.age || ctx.picked > END_AGE) ctx.picked = END_AGE;
+
+    renderSummary();
+    renderGoals();
+    renderChart();
+    renderPicked();
+    renderTable();
+
+    if (save) {
+      var res = Store.save(r.values);
+      if (res.status === "ok") { lastSaved = res.at; showSaveStatus("saved"); }
+      else showSaveStatus(res.status);
+    }
+  }
+
+  /* =====================================================================
+     9. 確認ダイアログ（キャンセルが最初に選ばれている）
+     ===================================================================== */
+  var modalOpen = false;
+  function confirmDialog(o) {
+    return new Promise(function (resolve) {
+      if (modalOpen) { resolve(false); return; }
+      modalOpen = true;
+      var app = $("app"), prev = document.activeElement;
+      var okBtn = h("button", { type: "button", "class": "btn " + (o.danger ? "danger-fill" : "primary"), text: o.okLabel });
+      var cancelBtn = h("button", { type: "button", "class": "btn", text: "キャンセル" });
+      var kids = [h("h3", { id: "dlgTitle", text: o.title }), h("p", { id: "dlgDesc", "class": "dlg-text", text: o.message })];
+      if (o.details && o.details.length) {
+        var dl = h("dl", { "class": "dlg-details" });
+        o.details.forEach(function (d) { dl.appendChild(h("dt", { text: d[0] })); dl.appendChild(h("dd", { text: d[1] })); });
+        kids.push(dl);
+      }
+      kids.push(h("div", { "class": "dlg-actions" }, [okBtn, cancelBtn]));
+      var dlg = h("div", { "class": "modal", role: "dialog", "aria-modal": "true",
+                           "aria-labelledby": "dlgTitle", "aria-describedby": "dlgDesc" }, kids);
+      var back = h("div", { "class": "backdrop" }, [dlg]);
+
+      function close(result) {
+        document.removeEventListener("keydown", onKey, true);
+        document.body.removeChild(back);
+        document.body.classList.remove("modal-open");
+        app.removeAttribute("aria-hidden");
+        try { app.inert = false; } catch (e) { /* 未対応でも問題なし */ }
+        modalOpen = false;
+        if (prev && prev.focus) prev.focus();
+        resolve(result);
+      }
+      function onKey(e) {
+        if (e.key === "Escape") { e.preventDefault(); close(false); }
+        else if (e.key === "Tab") {
+          e.preventDefault();
+          var items = [okBtn, cancelBtn], i = items.indexOf(document.activeElement);
+          var next = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : (i === items.length - 1 ? 0 : i + 1);
+          items[next].focus();
+        }
+      }
+      okBtn.addEventListener("click", function () { close(true); });
+      cancelBtn.addEventListener("click", function () { close(false); });
+      back.addEventListener("click", function (e) { if (e.target === back) close(false); });
+      document.addEventListener("keydown", onKey, true);
+      document.body.appendChild(back);
+      document.body.classList.add("modal-open");
+      app.setAttribute("aria-hidden", "true");
+      try { app.inert = true; } catch (e) { /* 未対応でも問題なし */ }
+      cancelBtn.focus();
+    });
+  }
+
+  /* =====================================================================
+     10. バックアップと復元
+     ===================================================================== */
+  function dataMsg(kind, text) {
+    fill($("dataMsg"), text ? [h("div", { "class": "msg " + kind, text: text })] : []);
+  }
+
+  function downloadText(name, text) {
+    var blob = new Blob([text], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = h("a", { href: url, download: name });
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  }
+
+  function doBackup() {
+    var r = readForm();
+    if (r.errors.length) { dataMsg("err", "入力に誤りがあります。直してからバックアップを保存してください。"); return; }
+    try {
+      var name = "kazokushisan-backup-" + fileStamp(new Date()) + ".json";
+      downloadText(name, JSON.stringify(buildEnvelope(r.values), null, 2));
+      dataMsg("ok", "バックアップファイルを作成しました：" + name);
+    } catch (e) {
+      dataMsg("err", "バックアップファイルを作成できませんでした。");
+    }
+  }
+
+  function doRestore(file) {
+    var fileInput = $("restoreFile");
+    function done() { fileInput.value = ""; }
+    if (file.size > MAX_FILE_BYTES) { done(); dataMsg("err", "読み込めませんでした：ファイルが大きすぎます。"); return; }
+    var reader = new FileReader();
+    reader.onerror = function () { done(); dataMsg("err", "読み込めませんでした：ファイルを開けませんでした。"); };
+    reader.onload = function () {
+      done();
+      var p = parseEnvelope(String(reader.result));
+      if (!p.ok) { dataMsg("err", "読み込めませんでした：" + p.error); return; }
+      confirmDialog({
+        title: "バックアップから復元しますか？",
+        message: "いまの入力内容は、このファイルの内容に置き換わります。元に戻せないため、必要なら先にバックアップを保存してください。",
+        details: [
+          ["ファイル名", file.name],
+          ["バックアップ作成日時", p.savedAt ? stamp(p.savedAt) : "不明"],
+          ["年齢", p.inputs.age + " 歳"],
+          ["投資資産 / 現金", fmt(p.inputs.inv) + " 万円 / " + fmt(p.inputs.cash) + " 万円"]
+        ],
+        okLabel: "復元する", danger: true
+      }).then(function (ok) {
+        if (!ok) { dataMsg("", "復元をキャンセルしました。"); return; }
+        setForm(p.inputs);
+        update({ save: true });
+        dataMsg("ok", "バックアップから復元しました。");
+      });
+    };
+    reader.readAsText(file);
+  }
+
+  function doReset() {
+    confirmDialog({
+      title: "初期値に戻しますか？",
+      message: "入力内容が初期値（サンプル）に戻り、自動保存されているデータも初期値で上書きされます。必要なら先にバックアップを保存してください。",
+      okLabel: "初期値に戻す", danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      setForm(defaults());
+      ctx.picked = END_AGE;
+      update({ save: true });
+      dataMsg("ok", "初期値に戻しました。");
+    });
+  }
+
+  /* =====================================================================
+     11. 起動
+     ===================================================================== */
+  buildForm();
+
+  var loaded = Store.load();
+  if (loaded.status === "ok") {
+    setForm(loaded.inputs);
+    lastSaved = loaded.savedAt;
+    update({ save: false });
+    showSaveStatus("restored");
+  } else {
+    update({ save: false });
+    showSaveStatus(loaded.status);   // none / unavailable / corrupt
+  }
+
+  $("inputs").addEventListener("input", function () { update({ save: true }); });
+  $("resetBtn").addEventListener("click", doReset);
+  $("backupBtn").addEventListener("click", doBackup);
+  $("restoreBtn").addEventListener("click", function () { dataMsg("", ""); $("restoreFile").click(); });
+  $("restoreFile").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) doRestore(f);
+  });
+
+  $("chart").addEventListener("click", function (e) {
+    var a = e.target.getAttribute && e.target.getAttribute("data-age");
+    if (a) { ctx.picked = Number(a); renderChart(); renderPicked(); }
+  });
+  $("ageSlider").addEventListener("input", function (e) {
+    ctx.picked = Number(e.target.value);
+    renderChart();
+    renderPicked();
+  });
+
+  window.addEventListener("resize", function () {
+    if (!$("results").hidden && $("chart").clientWidth !== lastChartW) renderChart();
+  });
+  var toTop = $("toTop");
+  window.addEventListener("scroll", function () {
+    toTop.classList.toggle("on", window.scrollY > 500);
+  }, { passive: true });
+  toTop.addEventListener("click", function () {
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("inputCard").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  });
+})();
+</script>
+</body>
+</html>
