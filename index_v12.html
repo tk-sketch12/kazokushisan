@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 外部との通信をブラウザ側で禁止する設定（Ver.1.0から変更なし） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F7F5EF">
+<title>kazokushisan</title>
+<style>
+  :root{
+    --ivory:#F7F5EF; --green:#386641; --green-deep:#2A4D31; --beige:#E8DFD0; --gold:#C4A35A;
+    --card:#FFFFFF; --text:#2B2A22; --sub:#6A6556; --line:#E8DFD0; --soft:#F4EEE1;
+    --bad:#A5483B; --bad-bg:#FBEEEA; --nav-h:64px;
+    --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho",Georgia,serif;
+    --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%;scroll-padding-bottom:calc(var(--nav-h) + 40px)}
+  body{
+    background:var(--ivory);color:var(--text);font:16px/1.7 var(--sans);
+    -webkit-tap-highlight-color:rgba(56,102,65,.15);
+    padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+            calc(var(--nav-h) + 32px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  }
+  body.modal-open{overflow:hidden}
+  .wrap{max-width:880px;margin:0 auto}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;opacity:0}
+
+  /* ---- 画面上部 ---- */
+  .top{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 0 2px}
+  .logo{width:34px;height:34px;flex:none}
+  .brand{font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:.05em;color:var(--green)}
+  .ver{padding:0 10px;border:1px solid var(--gold);border-radius:999px;font-size:11px;color:var(--sub);letter-spacing:.05em}
+  .save-status{text-align:center;font-size:12px;color:var(--sub);line-height:1.5;margin:2px 0 12px}
+  .save-status::before{content:"●";color:var(--green);margin-right:6px;font-size:9px;vertical-align:1px}
+  .save-status.warn{color:var(--bad)}
+  .save-status.warn::before{color:var(--bad)}
+  .card .save-status{text-align:left;margin:0 0 8px;font-size:13px}
+  .pagetitle{font-family:var(--serif);font-size:25px;font-weight:600;color:var(--green);letter-spacing:.04em;margin:6px 0 2px}
+  .lead{font-size:14px;color:var(--sub);margin:0 0 12px}
+  .page>.lead{margin-bottom:16px}
+  .tagline{text-align:center;color:var(--sub);font-size:14px;margin-bottom:10px}
+
+  /* ---- カード ---- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 20px;margin-bottom:18px;
+    box-shadow:0 1px 2px rgba(56,102,65,.05),0 8px 24px rgba(56,102,65,.06)}
+  h2{font-size:17px;font-weight:700;color:var(--green);margin-bottom:14px;padding-left:12px;
+    border-left:4px solid var(--gold);line-height:1.4}
+  h3{font-size:15px}
+  .card .lead{margin-top:-4px}
+
+  /* ---- 入力 ---- */
+  .groups{display:grid;gap:0 40px}
+  .group-title{font-size:13px;color:var(--green);font-weight:700;letter-spacing:.08em;margin:18px 0 2px}
+  .group:first-child .group-title{margin-top:4px}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:10px 12px;padding:10px 0;
+    border-bottom:1px dashed var(--beige)}
+  .item label{flex:1;font-size:15px;line-height:1.4}
+  .item.item-pay{flex-wrap:wrap}
+  .item-pay .seg{flex:1 0 100%}
+  .field{flex:0 0 clamp(8.5rem,44%,11rem);display:flex;align-items:center;background:#fff;
+    border:1.5px solid #D8CDB6;border-radius:14px;padding:0 12px;min-height:50px}
+  .field:focus-within{border-color:var(--green);box-shadow:0 0 0 3px rgba(196,163,90,.35)}
+  .field.invalid{border-color:var(--bad);background:var(--bad-bg)}
+  .field input,.field select{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);
+    font:inherit;font-size:18px;text-align:right;min-height:46px;font-variant-numeric:tabular-nums;
+    -webkit-appearance:none;appearance:none;-moz-appearance:textfield;border-radius:0}
+  .field input[type=text]{text-align:left;font-size:17px}
+  .field select{font-size:16px;text-align:right;text-align-last:right;padding-right:2px;cursor:pointer}
+  .field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .unit{font-size:12px;color:var(--sub);margin-left:6px;white-space:nowrap}
+  .ctl{margin:6px 0 10px}
+  .ctl-label{font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px}
+  .hint{font-size:13px;color:var(--sub);margin-top:8px}
+
+  /* ---- 切り替え・選択肢 ---- */
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--soft);border:1px solid var(--line);
+    border-radius:14px;padding:4px;gap:4px}
+  .seg input,.opts input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+  .seg label{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;font-size:15px;
+    font-weight:700;color:var(--sub);cursor:pointer;text-align:center;line-height:1.3;padding:0 8px}
+  .seg input:checked+label{background:var(--green);color:#fff;box-shadow:0 2px 6px rgba(42,77,49,.25)}
+  .seg input:focus-visible+label,.opts input:focus-visible+label{outline:3px solid var(--gold);outline-offset:2px}
+  .seg.compact label{min-height:44px;font-size:14px}
+  .opts{display:grid;gap:10px}
+  .opts label{display:block;position:relative;border:1.5px solid #D8CDB6;border-radius:14px;padding:12px 14px 12px 46px;
+    background:#fff;cursor:pointer;line-height:1.45}
+  .opts label::before{content:"";position:absolute;left:14px;top:16px;width:18px;height:18px;border-radius:50%;
+    border:2px solid #B9AD93;background:#fff}
+  .opts input:checked+label{border-color:var(--green);background:#F3F7F3}
+  .opts input:checked+label::before{border-color:var(--green);background:radial-gradient(var(--green) 0 45%,#fff 50%)}
+  .opts .t{display:block;font-weight:700;font-size:15px}
+  .opts .d{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+
+  /* ---- ボタン・メッセージ ---- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;
+    border-radius:14px;border:1.5px solid var(--green);background:#fff;color:var(--green);
+    font:inherit;font-size:16px;font-weight:700;cursor:pointer;-webkit-appearance:none;appearance:none}
+  .btn:active{transform:scale(.98);opacity:.9}
+  .btn.primary{background:var(--green);color:#fff}
+  .btn.small{min-height:46px;font-size:14px;padding:0 16px}
+  .btn.danger-fill{background:var(--bad);border-color:var(--bad);color:#fff}
+  .btn.danger{border-color:var(--bad);color:var(--bad)}
+  .btn.block{width:100%}
+  .btn:focus-visible,.fab:focus-visible,.nav button:focus-visible,input[type=range]:focus-visible,.errlink:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn-col{display:grid;gap:12px}
+  .msg{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.6;background:var(--soft)}
+  .msg.err{background:var(--bad-bg);color:var(--bad)}
+  .msg.ok{background:#EAF2EB;color:var(--green-deep)}
+  .msg.top-msg{margin:0 0 16px}
+  .msg .btn{margin-top:10px}
+
+  .alert{background:var(--bad-bg);border:1.5px solid var(--bad);color:var(--bad);border-radius:16px;
+    padding:14px 16px;margin-bottom:18px;font-size:15px}
+  .alert p+p,.alert ul+p{margin-top:6px}
+  .alert ul{margin-left:18px}
+  .alert .small{font-size:13px}
+  .errlink{display:block;text-align:left;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;
+    padding:4px 0;cursor:pointer;min-height:36px}
+  .inline-alert{background:var(--bad-bg);border-left:4px solid var(--bad);color:var(--bad);
+    border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14px}
+  .disclaimer{margin-top:14px;padding:12px 14px;background:var(--soft);border-radius:12px;font-size:13px;color:var(--sub)}
+
+  /* ---- 結果 ---- */
+  .big{font-family:var(--serif);font-size:42px;font-weight:600;color:var(--green);line-height:1.3;
+    font-variant-numeric:tabular-nums}
+  .big small{font-family:var(--sans);font-size:15px;color:var(--sub);margin-left:6px;font-weight:400}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px;padding:5px 0;
+    border-bottom:1px dotted var(--beige)}
+  .row:last-child{border-bottom:0}
+  .row span:first-child{color:var(--sub)}
+  .row span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .row.strong span:first-child{color:var(--text);font-weight:700}
+  .row.strong span:last-child{font-size:17px}
+  .good{color:var(--green)}
+  .bad{color:var(--bad)}
+  .goals{display:grid;gap:18px;margin-bottom:18px}
+  .goals .card{margin:0}
+  .rate{font-family:var(--serif);font-size:36px;font-weight:600;line-height:1.2}
+  .pill{display:inline-block;margin-left:8px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;
+    vertical-align:middle;background:var(--beige);color:var(--text);font-family:var(--sans)}
+  .pill.ok{background:var(--green);color:#fff}
+  .bar{height:10px;background:var(--beige);border-radius:5px;overflow:hidden;margin:8px 0 12px}
+  .bar i{display:block;height:100%;background:var(--green);border-radius:5px}
+  .gm{padding:10px 0;border-bottom:1px dotted var(--beige)}
+  .gm:last-of-type{border-bottom:0}
+  .gm-top{display:flex;align-items:center;gap:8px}
+  .gm-top .age{font-weight:700;font-size:16px}
+  .gm-top .pct{margin-left:auto;font-family:var(--serif);font-size:22px;font-weight:600}
+  .gm .bar{margin:6px 0 4px;height:8px}
+  .gm-sub{font-size:13px;color:var(--sub)}
+  .mini{position:sticky;top:env(safe-area-inset-top);z-index:5;background:rgba(247,245,239,.96);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);margin:0 -16px 14px;padding:8px 16px;
+    border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:14px}
+  .mini b{font-variant-numeric:tabular-nums}
+
+  /* ---- グラフ ---- */
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--sub);margin-bottom:8px}
+  .legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .legend .dia{background:#fff;border:2px solid var(--green);transform:rotate(45deg) scale(.8);border-radius:1px}
+  #chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+  .c-grid{stroke:#EFE8DA}
+  .c-tick{fill:var(--sub);font-size:11px}
+  .b-inv{fill:var(--green)}
+  .b-cash{fill:var(--gold)}
+  .b-bad{fill:var(--bad)}
+  .c-goal{fill:#fff;stroke:var(--green-deep);stroke-width:2}
+  .c-sel{fill:var(--green);opacity:.1}
+  .picker{margin-top:12px}
+  .picker label{display:flex;justify-content:space-between;font-size:14px;color:var(--sub)}
+  .picker output{color:var(--green);font-weight:700}
+  input[type=range]{width:100%;height:44px;accent-color:var(--green);background:transparent}
+  #picked{margin-top:6px}
+  .note{font-size:13px;color:var(--sub)}
+  .note+.note{margin-top:4px}
+
+  /* ---- 表 ---- */
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -8px;padding:0 8px}
+  table{width:100%;min-width:540px;border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums}
+  table.wide{min-width:780px}
+  th,td{padding:10px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);background:#fff}
+  th{color:var(--sub);font-weight:600;font-size:13px;background:var(--soft)}
+  th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1}
+  tr.mark td{background:var(--soft);font-weight:600}
+  td small{display:block;font-size:11px;color:var(--bad);font-weight:700;line-height:1.2}
+  td.neg{color:var(--bad);font-weight:700}
+
+  /* ---- 将来の変更 ---- */
+  .chg{border:1.5px solid var(--beige);border-radius:18px;padding:14px 14px 12px;margin-bottom:14px;background:#FFFEFB}
+  .chg-head{display:flex;gap:10px;align-items:center;margin-bottom:4px}
+  .chg-head .field{flex:1}
+  .chg .item:last-of-type{border-bottom:0}
+  .chg .item .field{flex:0 0 clamp(10.5rem,56%,15rem)}
+  .chg-note{font-size:13px;color:var(--green-deep);background:#EAF2EB;border-radius:10px;padding:8px 12px;margin-top:8px}
+  .chg-actions{display:flex;justify-content:flex-end;margin-top:8px}
+
+  .notes ul{margin-left:20px;font-size:14px;color:var(--sub)}
+  .notes li{margin-bottom:6px}
+  .notes strong{color:var(--text)}
+  .notes h3{font-size:14px;color:var(--green);margin:14px 0 6px}
+  .notes h3:first-of-type{margin-top:0}
+  footer{text-align:center;font-size:12px;color:var(--sub);padding:8px 0}
+
+  /* ---- 固定ナビゲーション（iPhoneのセーフエリア対応） ---- */
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:2px;background:rgba(255,255,255,.97);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+    padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    transition:transform .15s}
+  .nav button{position:relative;flex:1;min-height:52px;border:0;background:transparent;color:var(--sub);font:inherit;
+    font-size:11px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    border-radius:12px;cursor:pointer;-webkit-appearance:none;appearance:none}
+  .nav button[aria-current=page]{color:var(--green);font-weight:700;background:var(--soft)}
+  .nav svg{width:24px;height:24px}
+  .nav .dot{position:absolute;top:5px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;
+    background:var(--bad);border:2px solid #fff}
+  .fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(var(--nav-h) + 14px + env(safe-area-inset-bottom));
+    width:50px;height:50px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:20px;
+    box-shadow:0 6px 18px rgba(42,77,49,.35);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+  .fab.on{opacity:1;pointer-events:auto}
+  body.modal-open .fab{opacity:0;pointer-events:none}
+  /* スマホで文字入力中はキーボードと重ならないようメニューを隠す */
+  @media (hover:none) and (pointer:coarse){
+    body.typing .nav{transform:translateY(130%)}
+    body.typing .fab{opacity:0;pointer-events:none}
+  }
+
+  /* ---- 確認ダイアログ ---- */
+  .backdrop{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:rgba(43,42,34,.5);
+    display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom))}
+  .modal{background:#fff;border-radius:24px;width:100%;max-width:480px;max-height:85vh;overflow:auto;padding:24px 20px 20px}
+  .modal h3{font-size:18px;color:var(--green);margin-bottom:8px}
+  .dlg-text{font-size:15px;margin-bottom:12px}
+  .dlg-details{background:var(--soft);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+  .dlg-details dt{color:var(--sub);font-size:12px;margin-top:6px}
+  .dlg-details dt:first-child{margin-top:0}
+  .dlg-details dd{font-weight:600;overflow-wrap:anywhere}
+  .dlg-actions{display:grid;gap:10px}
+
+  @media (min-width:600px){
+    .backdrop{align-items:center}
+    .btn-col{grid-template-columns:1fr 1fr}
+  }
+  @media (min-width:820px){
+    .groups.cols{grid-template-columns:repeat(3,1fr)}
+    .goals{grid-template-columns:repeat(3,1fr)}
+    .card{padding:26px 28px}
+  }
+  @media (prefers-reduced-motion:reduce){.fab,.nav{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="wrap">
+
+  <header class="top">
+    <svg class="logo" viewBox="0 0 56 56" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#fff" stroke="#386641" stroke-width="2.5"/>
+      <circle cx="28" cy="28" r="19" fill="none" stroke="#E8DFD0" stroke-width="1.5"/>
+      <path d="M28 10 L34 28 L28 46 L22 28 Z" fill="#386641"/>
+      <path d="M28 10 L34 28 L28 28 Z" fill="#C4A35A"/>
+      <circle cx="28" cy="28" r="2.6" fill="#fff"/>
+    </svg>
+    <span class="brand">kazokushisan</span>
+    <span class="ver">Ver.1.2</span>
+  </header>
+  <p class="save-status js-save-status" role="status" aria-live="polite"></p>
+
+  <section class="alert" id="error" role="alert" hidden></section>
+
+  <!-- ===================== ホーム ===================== -->
+  <section class="page" id="page-home">
+    <p class="tagline">家族の資産シミュレーター</p>
+    <div id="homeBody" class="res"></div>
+  </section>
+
+  <!-- ===================== 家計 ===================== -->
+  <section class="page" id="page-budget" hidden>
+    <h1 class="pagetitle">家計</h1>
+    <p class="lead">収入・支出・投資額を入力します。金額はすべて手取りベースの「万円」です。</p>
+    <div id="budgetBar" class="mini res"></div>
+    <section class="card">
+      <h2>入力モード</h2>
+      <div id="budgetModeBox"></div>
+      <p class="hint">どちらのモードの入力も保存されます。計算に使われるのは、選択中のモードだけです（二重には数えません）。</p>
+    </section>
+    <div id="budgetNotice" class="res"></div>
+    <section class="card" id="simpleCard">
+      <h2>シンプルモードの入力</h2>
+      <div id="simpleBox" class="groups cols"></div>
+      <p class="hint">月間積立投資額は「手取りから支払う分」です。給与天引き済みの積立（企業型の確定拠出年金など）は含めないでください。天引き分は詳細モードで区分できます。</p>
+    </section>
+    <section class="card" id="detailCard" hidden>
+      <h2>詳細モードの入力</h2>
+      <div id="detailBox" class="groups cols"></div>
+      <p class="hint">資産形成の各項目は、支払い方法を選べます。「給与天引き済み」は手取り収入からすでに引かれているため、現金収支からは差し引かず、投資資産にだけ積み立てます。</p>
+    </section>
+    <div id="budgetResult" class="res"></div>
+  </section>
+
+  <!-- ===================== 資産 ===================== -->
+  <section class="page" id="page-asset" hidden>
+    <h1 class="pagetitle">資産</h1>
+    <p class="lead">60歳までの資産の見通しです。</p>
+    <section class="card">
+      <h2>資産の計算方法</h2>
+      <div id="linkBox"></div>
+      <p class="hint" id="linkHint"></p>
+    </section>
+    <section class="card" id="manualCard">
+      <h2>手動入力（Ver.1.1と同じ計算）</h2>
+      <div id="manualBox"></div>
+      <p class="hint">積立額は現金から差し引きません。現金増減には、積立後の残りの増減を入力してください。</p>
+    </section>
+    <section class="card" id="linkedCard" hidden>
+      <h2>家計から反映される値（初年度）</h2>
+      <div id="linkedBody"></div>
+    </section>
+
+    <div id="assetBody" class="res">
+      <section class="card" aria-labelledby="premiseTitle">
+        <h2 id="premiseTitle">前提条件</h2>
+        <div id="premise"></div>
+        <button type="button" class="btn small block" id="toBasic" style="margin-top:10px">基本情報を変更する（設定）</button>
+      </section>
+      <section class="card" aria-labelledby="sumTitle">
+        <h2 id="sumTitle">60歳時点の予想資産</h2>
+        <div class="big" id="total"></div>
+        <div id="summary"></div>
+        <div id="shortWarn"></div>
+        <p class="disclaimer">※ 運用結果は保証されません。実際の資産は、ここに表示する予想を下回ることがあります。</p>
+      </section>
+      <div class="goals" id="goals"></div>
+      <section class="card" aria-labelledby="chartTitle">
+        <h2 id="chartTitle">資産推移（60歳まで）</h2>
+        <div class="legend">
+          <span><b style="background:#386641"></b>投資資産</span>
+          <span><b style="background:#C4A35A"></b>現金</span>
+          <span><b style="background:#A5483B"></b>資金不足（現金マイナス）</span>
+          <span><b class="dia"></b>目標</span>
+        </div>
+        <div id="chart"></div>
+        <div class="picker">
+          <label for="ageSlider"><span>年齢を選んで内訳を見る</span><output id="ageOut" for="ageSlider"></output></label>
+          <input type="range" id="ageSlider" step="1">
+        </div>
+        <div id="picked"></div>
+        <p class="note">グラフをタップしても選べます。単位：万円</p>
+      </section>
+      <section class="card" aria-labelledby="tableTitle">
+        <h2 id="tableTitle">年齢別の資産額（万円）</h2>
+        <div class="scroll" tabindex="0" role="region" aria-label="年齢別の資産額の表（横にスクロールできます）">
+          <table>
+            <caption class="sr-only">年齢別の資産額（万円）</caption>
+            <thead><tr><th scope="col">年齢</th><th scope="col">総資産</th><th scope="col">投資</th><th scope="col">現金</th><th scope="col">投資元本</th><th scope="col">運用益</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <p class="note" style="margin-top:8px">総資産 ＝ 投資元本 ＋ 運用益 ＋ 現金。現在の投資資産は、含み益も含めて投資元本として扱います。</p>
+      </section>
+      <section class="card notes" aria-labelledby="calcTitle">
+        <h2 id="calcTitle">計算条件</h2>
+        <h3>共通</h3>
+        <ul>
+          <li><strong>運用結果は保証されません。</strong>実際の資産は元本を下回ることがあります。</li>
+          <li>利回りは投資資産のみに適用し、毎年同じ率で複利計算します。</li>
+          <li><strong>積立・収支の反映は毎年末</strong>に行います（その年の積立分の運用益は翌年から）。</li>
+          <li>税金・手数料・物価上昇は考慮していません。</li>
+          <li>目標の達成判定は、万円未満を丸める前の数値で行います。</li>
+        </ul>
+        <h3>家計連動のとき</h3>
+        <ul>
+          <li>手動入力の「年間投資積立額」「年間現金増減額」は使いません（二重に数えません）。</li>
+          <li>手取りから支払う投資額は、現金から1回だけ差し引き、投資資産に1回だけ加えます。</li>
+          <li>給与天引き済みの積立は、現金から差し引かず、投資資産にだけ加えます。</li>
+          <li>年間現金収支がプラスなら、設定した配分方式に従って現金と投資に分けます。マイナスなら現金から取り崩します。</li>
+          <li>現金が不足しても、投資資産の自動売却や借入は計上しません。現金がマイナスのまま表示し、警告します。</li>
+          <li>収入と生活費の上昇率は、初年度を基準に翌年から複利で反映します。将来の変更額は、上昇率の対象外です。</li>
+        </ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===================== 将来 ===================== -->
+  <section class="page" id="page-future" hidden>
+    <h1 class="pagetitle">将来</h1>
+    <p class="lead">将来の収入や支出の変化を設定します。</p>
+    <section class="card">
+      <h2>将来の収支の考え方</h2>
+      <div id="futureModeBox"></div>
+      <p class="hint" id="futureKeepNote">現在は「維持」のため、下の上昇率と変更は計算に使われません（入力内容は保存されます）。</p>
+    </section>
+    <section class="card">
+      <h2>年間の上昇率</h2>
+      <div id="futureBox"></div>
+      <p class="hint">初年度の金額を基準に、翌年から毎年この率で変化させます。生活費の上昇率は、臨時支出と投資額には適用しません。</p>
+    </section>
+    <section class="card">
+      <h2>指定年齢からの変更</h2>
+      <p class="lead">「45歳から生活費が年60万円増える」「50歳から収入が年200万円増える」など、複数登録できます。</p>
+      <div id="changes"></div>
+      <div class="btn-col">
+        <button type="button" class="btn primary" id="addChange">＋ 変更を追加</button>
+      </div>
+      <p class="hint" id="changeHint"></p>
+      <p class="hint">「X歳から」は、X歳の1年間（X歳からX+1歳になるまで）を指します。金額は＋で増える、−で減ります。「一時的」は終了年齢の1年間まで、「継続的」は以後ずっと続きます。1回だけの支出は、開始と終了を同じ年齢にした一時的な変更で表せます。</p>
+    </section>
+    <div id="futureResult" class="res"></div>
+  </section>
+
+  <!-- ===================== 設定 ===================== -->
+  <section class="page" id="page-settings" hidden>
+    <h1 class="pagetitle">設定</h1>
+    <section class="card" id="basicCard">
+      <h2>基本情報</h2>
+      <p class="lead">資産シミュレーター全体の前提です。初期値は架空のサンプルです。</p>
+      <div id="basicBox" class="groups cols"></div>
+    </section>
+    <section class="card">
+      <h2>余剰資金の配分</h2>
+      <p class="lead">年間現金収支がプラスのときの使い道です（家計連動の計算に使います）。</p>
+      <div id="allocBox"></div>
+    </section>
+    <section class="card">
+      <h2>データ保存</h2>
+      <p class="save-status js-save-status"></p>
+      <p class="note">入力内容は、この端末のこのブラウザの中にだけ自動保存されます。外部には送信されません。ブラウザのデータ削除や、長く開かなかった場合などに消えることがあるため、定期的にバックアップをお取りください。</p>
+    </section>
+    <section class="card" id="dataCard">
+      <h2>バックアップと復元</h2>
+      <p class="lead">機種変更や、ブラウザのデータを消す前に、バックアップを作っておくと安心です。</p>
+      <div class="btn-col">
+        <button type="button" class="btn primary" id="backupBtn">バックアップを保存</button>
+        <button type="button" class="btn" id="restoreBtn">バックアップから復元</button>
+      </div>
+      <p class="hint">iPhoneでは保存先に「“ファイル”に保存」を選べます。Ver.1.1のバックアップも読み込めます。バックアップには入力した資産の数値が含まれるため、取り扱いにご注意ください。</p>
+      <div id="dataMsg" role="status" aria-live="polite"></div>
+    </section>
+    <section class="card">
+      <h2>初期化</h2>
+      <p class="lead">すべての入力を初期値（架空のサンプル）に戻します。</p>
+      <button type="button" class="btn danger block" id="resetBtn">初期値に戻す</button>
+    </section>
+    <section class="card notes">
+      <h2>ご注意</h2>
+      <ul>
+        <li><strong>運用結果は保証されません。</strong>表示は入力した前提による試算であり、将来の資産を約束するものではありません。</li>
+        <li>税金・手数料・物価上昇は考慮していません。</li>
+        <li>入力内容は外部へ送信されません。</li>
+      </ul>
+    </section>
+  </section>
+
+  <footer>kazokushisan Ver.1.2 ・ 入力内容は外部へ送信されません</footer>
+</div>
+
+<nav class="nav" id="nav" aria-label="メインメニュー"></nav>
+<button type="button" class="fab" id="toTop" aria-label="ページの先頭へ戻る">↑</button>
+</div>
+<input type="file" id="restoreFile" class="sr-only" accept="application/json,.json" tabindex="-1" aria-hidden="true">
+
+<script>
+(function () {
+  "use strict";
+
+  /* =====================================================================
+     0. 基本設定
+     ===================================================================== */
+  var APP_ID = "kazokushisan";
+  var APP_VERSION = "1.2";
+  var SCHEMA_VERSION = 2;                 // 保存データの形式番号（Ver.1.1は1）
+  var STORAGE_KEY = "kazokushisan.data";  // Ver.1.1と同じ保存場所（移行のため）
+  var V1_COPY_KEY = "kazokushisan.data.v1.1"; // 移行前のVer.1.1データの控え
+  var MAX_FILE_BYTES = 64 * 1024;
+  var MAX_CHANGES = 20;
+  var END_AGE = 60;
+  var EPS = 1e-7;       // 浮動小数点の誤差だけを吸収する極小値（万円単位の丸めではない）
+  var SHORT_EPS = 1e-6; // 現金マイナスの判定用
+
+  var PAGES = [["home", "ホーム"], ["budget", "家計"], ["asset", "資産"], ["future", "将来"], ["settings", "設定"]];
+  var PAGE_LABEL = {};
+  PAGES.forEach(function (p) { PAGE_LABEL[p[0]] = p[1]; });
+
+  /* =====================================================================
+     1. 入力項目の定義（ここに足すだけで、入力欄・検証・保存・復元が対応する）
+     group: 保存データ上の場所（inputs / root / budget / alloc / future）
+     ===================================================================== */
+  var FIELDS = [];
+  function addNum(o) { o.type = "num"; FIELDS.push(o); }
+  function addEnum(o) { o.type = "enum"; FIELDS.push(o); }
+
+  // --- 資産の基本情報（設定画面）。Ver.1.1と同じ項目 ---
+  addNum({ group: "inputs", id: "age", page: "settings", box: "basicBox", sub: "いまの状況", label: "現在の年齢", unit: "歳", def: 35, min: 18, max: 59, integer: true, mode: "numeric" });
+  addNum({ group: "inputs", id: "inv", page: "settings", box: "basicBox", sub: "いまの状況", label: "現在の投資資産", unit: "万円", def: 1200, min: 0, max: 1000000, mode: "decimal" });
+  addNum({ group: "inputs", id: "cash", page: "settings", box: "basicBox", sub: "いまの状況", label: "現在の現金資産", unit: "万円", def: 300, min: 0, max: 1000000, mode: "decimal" });
+  addNum({ group: "inputs", id: "rate", page: "settings", box: "basicBox", sub: "運用の想定", label: "想定年間運用利回り", unit: "%", def: 4, min: -20, max: 20 });
+  addNum({ group: "inputs", id: "g40", page: "settings", box: "basicBox", sub: "将来の目標", label: "40歳時点の資産目標", unit: "万円", def: 2400, min: 0, max: 10000000, mode: "decimal", goalAge: 40 });
+  addNum({ group: "inputs", id: "g45", page: "settings", box: "basicBox", sub: "将来の目標", label: "45歳時点の資産目標", unit: "万円", def: 3600, min: 0, max: 10000000, mode: "decimal", goalAge: 45 });
+  addNum({ group: "inputs", id: "g50", page: "settings", box: "basicBox", sub: "将来の目標", label: "50歳時点の資産目標", unit: "万円", def: 5000, min: 0, max: 10000000, mode: "decimal", goalAge: 50 });
+
+  // --- 資産の計算方法（資産画面） ---
+  addEnum({ group: "root", id: "linkMode", page: "asset", box: "linkBox", style: "seg", label: "資産の計算方法", def: "linked",
+            options: [["manual", "手動入力"], ["linked", "家計連動"]] });
+  addNum({ group: "inputs", id: "add", page: "asset", box: "manualBox", label: "年間投資積立額", unit: "万円", def: 120, min: 0, max: 100000, mode: "decimal" });
+  addNum({ group: "inputs", id: "cashAdd", page: "asset", box: "manualBox", label: "年間現金増減額", unit: "万円", def: 0, min: -100000, max: 100000 });
+
+  // --- 家計（家計画面） ---
+  addEnum({ group: "budget", id: "mode", page: "budget", box: "budgetModeBox", style: "seg", label: "入力モード", def: "simple",
+            options: [["simple", "シンプル"], ["detail", "詳細"]] });
+  var BM = "万円/月", BY = "万円/年";
+  function bnum(id, sub, label, unit, def) {
+    addNum({ group: "budget", id: id, page: "budget", box: "simpleBox", sub: sub, label: label, unit: unit, def: def, min: 0, max: 100000, mode: "decimal" });
+  }
+  bnum("s_salaryM", "収入（手取り）", "月間手取り給与", BM, 36);
+  bnum("s_bonusY", "収入（手取り）", "年間手取り賞与", BY, 100);
+  bnum("s_otherY", "収入（手取り）", "年間その他手取り収入", BY, 20);
+  bnum("s_livingM", "支出と積立", "月間生活費", BM, 26);
+  bnum("s_investM", "支出と積立", "月間積立投資額（手取りから）", BM, 10);
+  bnum("s_oneoffY", "支出と積立", "年間臨時支出", BY, 30);
+
+  // [項目ID, 表示名, 年換算の倍率（12=月額 / 1=年額）, 初期値]
+  var D_INCOME = [["d_self", "本人給与", 12, 26], ["d_spouse", "配偶者給与", 12, 10], ["d_bonus", "賞与", 1, 100],
+                  ["d_side", "副収入", 1, 12], ["d_otherInc", "その他収入", 1, 8]];
+  var D_EXPENSE = [["d_housing", "住宅ローン・家賃", 12, 8], ["d_food", "食費", 12, 4], ["d_dining", "外食費", 12, 1],
+                   ["d_utilities", "光熱費", 12, 1.5], ["d_telecom", "通信費", 12, 1], ["d_daily", "日用品", 12, 0.8],
+                   ["d_clothes", "衣服", 12, 0.7], ["d_education", "教育費", 12, 1.5], ["d_lessons", "習い事", 12, 1],
+                   ["d_car", "自動車関連費", 12, 1], ["d_insurance", "保険料", 12, 1.2], ["d_shopping", "ネットショッピング", 12, 0.7],
+                   ["d_leisure", "娯楽費", 12, 1], ["d_travel", "旅行費", 1, 24], ["d_misc", "その他", 12, 0.6]];
+  // [項目ID, 表示名, 年換算の倍率, 初期値, 支払い方法の項目ID, 支払い方法の初期値]
+  var D_INVEST = [["d_nisa", "NISA", 12, 8, "d_nisaPay", "take"], ["d_invOther", "その他の投資", 12, 2, "d_otherPay", "take"],
+                  ["d_dc", "確定拠出年金", 12, 2, "d_dcPay", "payroll"], ["d_savIns", "貯蓄性保険", 12, 0, "d_insPay", "take"]];
+  function dnum(r, sub, extra) {
+    var o = { group: "budget", id: r[0], page: "budget", box: "detailBox", sub: sub, label: r[1], unit: r[2] === 12 ? BM : BY,
+              def: r[3], min: 0, max: 100000, mode: "decimal" };
+    if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+    addNum(o);
+  }
+  D_INCOME.forEach(function (r) { dnum(r, "収入（すべて手取り）"); });
+  D_EXPENSE.forEach(function (r) { dnum(r, "支出（生活費）"); });
+  dnum(["d_oneoff", "年間臨時支出（上記以外）", 1, 30], "臨時支出");
+  D_INVEST.forEach(function (r) {
+    addEnum({ group: "budget", id: r[4], page: "budget", box: "detailBox", inline: true, style: "seg", label: r[1] + "の支払い方法", def: r[5],
+              options: [["take", "手取りから支払う"], ["payroll", "給与天引き済み"]] });
+    dnum(r, "資産形成（積立）", { pay: "budget." + r[4] });
+  });
+
+  // --- 余剰資金の配分（設定画面） ---
+  addEnum({ group: "alloc", id: "method", page: "settings", box: "allocBox", style: "cards", label: "配分方式", def: "cash",
+            options: [["cash", "全額現金貯蓄", "余剰資金はすべて現金に残します。"],
+                      ["invest", "全額追加投資", "余剰資金はすべて年末に投資へ回します。"],
+                      ["ratio", "現金と投資に比率配分", "余剰資金を、指定した割合で現金と投資に分けます。"],
+                      ["mincash", "最低現金確保額を超える分を追加投資", "現金が最低確保額に達するまでは現金に回し、超えた分を年末に投資へ回します。"]] });
+  addNum({ group: "alloc", id: "ratioInvest", page: "settings", box: "allocBox", label: "余剰資金のうち投資に回す割合", unit: "%", def: 50, min: 0, max: 100, mode: "decimal", needs: ["alloc", "method", "ratio"] });
+  addNum({ group: "alloc", id: "minCash", page: "settings", box: "allocBox", label: "最低現金確保額", unit: "万円", def: 300, min: 0, max: 1000000, mode: "decimal", needs: ["alloc", "method", "mincash"] });
+
+  // --- 将来の収支変動（将来画面） ---
+  addEnum({ group: "future", id: "mode", page: "future", box: "futureModeBox", style: "seg", label: "将来の収支", def: "keep",
+            options: [["keep", "現在の収支を維持"], ["vary", "変動を反映"]] });
+  addNum({ group: "future", id: "incomeGrowth", page: "future", box: "futureBox", label: "年間手取り収入上昇率", unit: "%", def: 1, min: -20, max: 20 });
+  addNum({ group: "future", id: "livingGrowth", page: "future", box: "futureBox", label: "年間生活費上昇率", unit: "%", def: 1, min: -20, max: 20 });
+
+  var FIELD_BY_KEY = {};
+  FIELDS.forEach(function (f) { f.key = f.group + "." + f.id; FIELD_BY_KEY[f.key] = f; });
+  var GOAL_FIELDS = FIELDS.filter(function (f) { return f.goalAge; });
+
+  // 将来の変更（複数登録できる）
+  var CHANGE_TARGETS = [["income", "手取り収入"], ["living", "生活費"], ["oneoff", "臨時支出"]];
+  var CHANGE_KINDS = [["ongoing", "継続的（ずっと）"], ["temporary", "一時的（期間）"]];
+  var CHANGE_SPECS = {
+    startAge: { label: "開始年齢", min: 18, max: 59, integer: true },
+    endAge:   { label: "終了年齢", min: 18, max: 59, integer: true },
+    amount:   { label: "増減額", min: -100000, max: 100000 }
+  };
+
+  /* =====================================================================
+     2. 小さな道具（HTML文字列は一切組み立てず、DOMで作る）
+     ===================================================================== */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function $(id) { return document.getElementById(id); }
+  function make(ns, tag, attrs, kids) {
+    var n = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var val = attrs[k];
+        if (val === null || val === undefined) return;
+        if (k === "text") n.textContent = val; else n.setAttribute(k, val);
+      });
+    }
+    (kids || []).forEach(function (c) {
+      if (c === null || c === undefined) return;
+      n.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return n;
+  }
+  function h(tag, attrs, kids) { return make(null, tag, attrs, kids); }
+  function s(tag, attrs, kids) { return make(SVGNS, tag, attrs, kids); }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function fill(n, kids) { clear(n); kids.forEach(function (k) { if (k) n.appendChild(k); }); }
+
+  function fmt(n) { return (Math.round(n) || 0).toLocaleString("ja-JP"); }
+  function fmtD(n) {            // 小数第1位まで
+    var r = Math.round(n * 10) / 10;
+    if (r === 0) r = 0;
+    return r.toLocaleString("ja-JP", { maximumFractionDigits: 1 });
+  }
+  function sgn(n) { var t = fmtD(n); return (n > 0 && t !== "0" ? "+" : "") + t; }
+  function floorD(n) { return Math.floor(n * 10 + 1e-9) / 10; }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function stamp(d) {
+    return d.getFullYear() + "/" + pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) + " " +
+           pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }
+  function fileStamp(d) {
+    return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" +
+           pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+  }
+  function isPlain(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
+  function row(label, value, cls, rowCls) {
+    return h("div", { "class": "row" + (rowCls ? " " + rowCls : "") }, [h("span", { text: label }), h("span", { "class": cls || "", text: value })]);
+  }
+  function card(title, kids, cls) {
+    var c = h("section", { "class": "card" + (cls ? " " + cls : "") });
+    if (title) c.appendChild(h("h2", { text: title }));
+    (kids || []).forEach(function (k) { if (k) c.appendChild(k); });
+    return c;
+  }
+  function disclaimer() { return h("p", { "class": "disclaimer", text: "※ 運用結果は保証されません。実際の資産は、ここに表示する予想を下回ることがあります。" }); }
+  function isShort(cash) { return cash < -SHORT_EPS; }
+
+  /* =====================================================================
+     3. 計算
+     ===================================================================== */
+
+  // 家計の年間合計（選択中の入力モードだけを使う。もう一方は使わない＝二重計上しない）
+  function householdTotals(b) {
+    if (b.mode === "simple") {
+      return { income: b.s_salaryM * 12 + b.s_bonusY + b.s_otherY, living: b.s_livingM * 12, oneoff: b.s_oneoffY,
+               investCash: b.s_investM * 12, investPayroll: 0 };
+    }
+    var income = 0, living = 0, investCash = 0, investPayroll = 0;
+    D_INCOME.forEach(function (r) { income += b[r[0]] * r[2]; });
+    D_EXPENSE.forEach(function (r) { living += b[r[0]] * r[2]; });
+    D_INVEST.forEach(function (r) {
+      var a = b[r[0]] * r[2];
+      if (b[r[4]] === "payroll") investPayroll += a; else investCash += a;   // 天引き分は現金から差し引かない
+    });
+    return { income: income, living: living, oneoff: b.d_oneoff, investCash: investCash, investPayroll: investPayroll };
+  }
+
+  // 手動入力モード（Ver.1.1と同じ計算）
+  function simulateManual(v) {
+    var out = [], inv = v.inv, cash = v.cash, paid = v.inv, r = v.rate / 100;
+    for (var age = v.age; age <= END_AGE; age++) {
+      if (age > v.age) {
+        inv = inv * (1 + r) + v.add;   // 運用してから、年末に積立
+        cash += v.cashAdd;
+        paid += v.add;
+      }
+      out.push({ age: age, inv: inv, cash: cash, total: inv + cash, paid: paid, gain: inv - paid, flow: null });
+    }
+    return out;
+  }
+
+  function changeSum(fut, target, ageDuring) {
+    var sum = 0;
+    fut.changes.forEach(function (c) {
+      if (c.target === target && ageDuring >= c.startAge && (c.kind === "ongoing" || ageDuring <= c.endAge)) sum += c.amount;
+    });
+    return sum;
+  }
+
+  // k年目（k=1が最初の1年）の家計。ageDuring はその1年間の年齢
+  function yearFlow(t, fut, k, ageDuring, livingAnnual) {
+    var inc = t.income, liv = livingAnnual === undefined ? t.living : livingAnnual, one = t.oneoff;
+    if (fut.mode === "vary") {
+      inc *= Math.pow(1 + fut.incomeGrowth / 100, k - 1);
+      liv *= Math.pow(1 + fut.livingGrowth / 100, k - 1);
+      inc += changeSum(fut, "income", ageDuring);
+      liv += changeSum(fut, "living", ageDuring);
+      one += changeSum(fut, "oneoff", ageDuring);
+    }
+    return { income: Math.max(0, inc), living: Math.max(0, liv), oneoff: Math.max(0, one),
+             investCash: t.investCash, investPayroll: t.investPayroll };
+  }
+
+  // 家計連動モード
+  function simulateLinked(v, t, alloc, fut, opt) {
+    opt = opt || {};
+    var out = [], inv = v.inv, cash = v.cash, paid = v.inv, r = v.rate / 100;
+    for (var age = v.age; age <= END_AGE; age++) {
+      var flow = null;
+      if (age > v.age) {
+        flow = yearFlow(t, fut, age - v.age, age - 1, opt.livingAnnual);
+        var balance = flow.income - flow.living - flow.oneoff - flow.investCash;   // 年間現金収支
+        var extra = 0;                                                             // 余剰からの追加投資
+        if (balance > 0) {
+          if (alloc.method === "invest") extra = balance;
+          else if (alloc.method === "ratio") extra = balance * alloc.ratioInvest / 100;
+          else if (alloc.method === "mincash") extra = Math.min(balance, Math.max(0, cash + balance - alloc.minCash));
+        }
+        var put = flow.investCash + flow.investPayroll + extra;
+        inv = inv * (1 + r) + put;   // 運用してから、年末に積立・追加投資
+        cash += balance - extra;     // 赤字は現金から取り崩す（投資の売却や借入はしない）
+        paid += put;
+        flow.balance = balance;
+        flow.extra = extra;
+      }
+      out.push({ age: age, inv: inv, cash: cash, total: inv + cash, paid: paid, gain: inv - paid, flow: flow });
+    }
+    return out;
+  }
+
+  // 達成判定は丸め前の数値で行う
+  function judgeGoal(total, goal) {
+    return { ok: total >= goal - EPS, rate: goal > 0 ? total / goal * 100 : 100, gap: goal - total };
+  }
+
+  // 目標達成に必要な積立額。結果は「毎年末の追加積立額」に比例するので、年金終価係数で逆算できる
+  function requiredFor(m, goalAge, goal) {
+    var n = goalAge - m.v.age, r = m.v.rate / 100;
+    var S = r === 0 ? n : (Math.pow(1 + r, n) - 1) / r;
+    var q = (goal - m.rows[n].total) / S;
+    return { additional: Math.max(0, q), total: Math.max(0, m.firstInvest + q) };
+  }
+
+  // 目標を達成できる月間生活費の上限（他の条件は固定して、生活費だけを動かす）
+  function livingLimitFor(m, goalAge, goal) {
+    var n = goalAge - m.v.age;
+    if (n < 1) return { kind: "na" };
+    function totalAt(monthly) {
+      return simulateLinked(m.v, m.t, m.st.alloc, m.st.future, { livingAnnual: monthly * 12 })[n].total;
+    }
+    if (totalAt(0) < goal - EPS) return { kind: "unreachable" };
+    var lo = 0, hi = 100000;
+    if (totalAt(hi) >= goal - EPS) return { kind: "max" };
+    for (var i = 0; i < 70; i++) {
+      var mid = (lo + hi) / 2;
+      if (totalAt(mid) >= goal - EPS) lo = mid; else hi = mid;
+    }
+    return { kind: "ok", value: lo };
+  }
+
+  function compute(st) {
+    var v = st.inputs, t = householdTotals(st.budget);
+    var hh = simulateLinked(v, t, st.alloc, st.future);
+    var linked = st.linkMode === "linked";
+    var m = { st: st, v: v, t: t, hh: hh, linked: linked, rows: linked ? hh : simulateManual(v), limits: {} };
+    var f1 = hh[1].flow;
+    m.balance = t.income - t.living - t.oneoff - t.investCash;
+    m.limitM = (t.income - t.oneoff - t.investCash) / 12;
+    m.livingM = t.living / 12;
+    m.yearEndCash = hh[1].cash;
+    m.firstInvest = linked ? f1.investCash + f1.investPayroll + f1.extra : v.add;
+    m.limit = function (goalAge, goal) {
+      if (!m.limits[goalAge]) m.limits[goalAge] = livingLimitFor(m, goalAge, goal);
+      return m.limits[goalAge];
+    };
+    return m;
+  }
+
+  /* =====================================================================
+     4. 検証・保存データの形式・Ver.1.1からの移行
+     ===================================================================== */
+  function holderOf(st, group) { return group === "root" ? st : st[group]; }
+  function range(n) { return n.toLocaleString("ja-JP"); }
+  function checkValue(f, n) {
+    if (typeof n !== "number" || !isFinite(n) || n < f.min || n > f.max) {
+      return f.label + "は " + range(f.min) + "〜" + range(f.max) + " の数値を入力してください。";
+    }
+    if (f.integer && Math.floor(n) !== n) return f.label + "は整数で入力してください。";
+    return null;
+  }
+
+  function defaultState() {
+    var st = { inputs: {}, budget: {}, alloc: {}, future: { changes: [] } };
+    FIELDS.forEach(function (f) { holderOf(st, f.group)[f.id] = f.def; });
+    st.budget.sampleData = true;   // 家計の入力値がサンプルのままか
+    return st;
+  }
+
+  // 保存データ（またはファイルの中身）を検証し、安全な内部形式に作り直す
+  function validateState(obj) {
+    var st = { inputs: {}, budget: {}, alloc: {}, future: { changes: [] } }, msgs = [];
+    var missing = {};
+    FIELDS.forEach(function (f) {
+      var src = f.group === "root" ? obj : obj[f.group];
+      if (!isPlain(src)) {
+        if (!missing[f.group]) { missing[f.group] = true; msgs.push("「" + f.group + "」のデータがありません。"); }
+        return;
+      }
+      if (!Object.prototype.hasOwnProperty.call(src, f.id)) { msgs.push(f.label + "がありません。"); return; }
+      var val = src[f.id], hold = holderOf(st, f.group);
+      if (f.type === "enum") {
+        if (f.options.some(function (o) { return o[0] === val; })) hold[f.id] = val;
+        else msgs.push(f.label + "の値が正しくありません。");
+      } else {
+        var m = checkValue(f, val);
+        if (m) msgs.push(m); else hold[f.id] = val;
+      }
+    });
+    if (isPlain(obj.budget) && typeof obj.budget.sampleData === "boolean") st.budget.sampleData = obj.budget.sampleData;
+    else msgs.push("家計データの形式が正しくありません。");
+
+    var fut = obj.future;
+    if (!isPlain(fut) || !Array.isArray(fut.changes)) {
+      msgs.push("将来の変更データがありません。");
+    } else if (fut.changes.length > MAX_CHANGES) {
+      msgs.push("将来の変更が多すぎます（最大" + MAX_CHANGES + "件）。");
+    } else {
+      fut.changes.forEach(function (c, i) {
+        var tag = "将来の変更" + (i + 1) + "：";
+        if (!isPlain(c)) { msgs.push(tag + "形式が正しくありません。"); return; }
+        var item = { label: "", target: "", kind: "", startAge: 0, endAge: 0, amount: 0 }, bad = false;
+        if (typeof c.label === "string" && c.label.length <= 20) item.label = c.label; else bad = true;
+        if (CHANGE_TARGETS.some(function (o) { return o[0] === c.target; })) item.target = c.target; else bad = true;
+        if (CHANGE_KINDS.some(function (o) { return o[0] === c.kind; })) item.kind = c.kind; else bad = true;
+        if (bad) { msgs.push(tag + "名前・対象・種類のいずれかが正しくありません。"); return; }
+        ["startAge", "endAge", "amount"].forEach(function (k) {
+          var m = checkValue(CHANGE_SPECS[k], c[k]);
+          if (m) { msgs.push(tag + m); bad = true; } else item[k] = c[k];
+        });
+        if (!bad && item.kind === "temporary" && item.endAge < item.startAge) { msgs.push(tag + "終了年齢が開始年齢より前です。"); bad = true; }
+        if (!bad) st.future.changes.push(item);
+      });
+    }
+    return { ok: msgs.length === 0, state: st, messages: msgs };
+  }
+
+  function buildEnvelope(st) {
+    var env = { app: APP_ID, appVersion: APP_VERSION, schemaVersion: SCHEMA_VERSION, savedAt: new Date().toISOString(),
+                inputs: {}, linkMode: st.linkMode, budget: {}, alloc: {}, future: {} };
+    FIELDS.forEach(function (f) {
+      if (f.group === "root") return;
+      if (f.group === "future") env.future[f.id] = st.future[f.id]; else env[f.group][f.id] = st[f.group][f.id];
+    });
+    env.budget.sampleData = st.budget.sampleData;
+    env.future.changes = st.future.changes.map(function (c) {
+      return { label: c.label, target: c.target, kind: c.kind, startAge: c.startAge, endAge: c.endAge, amount: c.amount };
+    });
+    return env;
+  }
+
+  function fail(message) { return { ok: false, error: message }; }
+  function parseEnvelope(text) {
+    if (typeof text !== "string" || text.length === 0) return fail("ファイルが空です。");
+    if (text.length > MAX_FILE_BYTES) return fail("ファイルが大きすぎます。");
+    var data;
+    try { data = JSON.parse(text); } catch (e) { return fail("JSON形式として読み込めませんでした。"); }
+    if (!isPlain(data) || data.app !== APP_ID) return fail("kazokushisanのバックアップファイルではありません。");
+    var ver = data.schemaVersion;
+    if (typeof ver !== "number" || !Number.isInteger(ver) || ver < 1) return fail("バージョン情報が正しくありません。");
+    if (ver > SCHEMA_VERSION) {
+      return fail("より新しいバージョン（形式" + ver + "）で作られたファイルのため読み込めません。アプリを最新版に更新してください。");
+    }
+    var fromV1 = ver === 1, obj = data;
+    if (fromV1) {
+      // Ver.1.1の形式：資産の入力だけを引き継ぎ、家計などは初期値、計算方法は手動入力のまま（結果を変えない）
+      if (!isPlain(data.inputs)) return fail("入力データが見つかりません。");
+      var d = defaultState();
+      obj = { inputs: data.inputs, linkMode: "manual", budget: d.budget, alloc: d.alloc, future: d.future };
+    }
+    var chk = validateState(obj);
+    if (!chk.ok) return fail("入力値が正しくありません。" + chk.messages.slice(0, 3).join(""));
+    var t = typeof data.savedAt === "string" ? Date.parse(data.savedAt) : NaN;
+    return { ok: true, state: chk.state, fromV1: fromV1, version: ver, savedAt: isNaN(t) ? null : new Date(t) };
+  }
+
+  /* =====================================================================
+     5. 端末内の自動保存（localStorage）。失敗しても計算は止めない
+     ===================================================================== */
+  var Store = {
+    area: function () { try { return window.localStorage || null; } catch (e) { return null; } },
+    load: function () {
+      var a = Store.area();
+      if (!a) return { status: "unavailable" };
+      var raw;
+      try { raw = a.getItem(STORAGE_KEY); } catch (e) { return { status: "unavailable" }; }
+      if (raw === null) return { status: "none" };
+      var p = parseEnvelope(raw);
+      if (!p.ok) return { status: "corrupt" };
+      if (p.fromV1) {   // 移行前のデータを、別の名前で1つ控えておく
+        try { if (a.getItem(V1_COPY_KEY) === null) a.setItem(V1_COPY_KEY, raw); } catch (e) { /* 控えが作れなくても続行 */ }
+      }
+      return { status: "ok", state: p.state, savedAt: p.savedAt, fromV1: p.fromV1 };
+    },
+    save: function (st) {
+      var a = Store.area();
+      if (!a) return { status: "unavailable" };
+      try {
+        var env = buildEnvelope(st);
+        a.setItem(STORAGE_KEY, JSON.stringify(env));
+        return { status: "ok", at: new Date(env.savedAt) };
+      } catch (e) { return { status: "failed" }; }
+    }
+  };
+
+  var lastSaved = null, migrated = false, sampleBudget = true;
+  function showSaveStatus(kind) {
+    var when = lastSaved ? stamp(lastSaved) : "なし";
+    var texts = {
+      none:        "まだ保存されたデータはありません。入力すると自動で保存されます。",
+      restored:    "前回のデータを読み込みました（最終保存：" + when + "）",
+      migrated:    "Ver.1.1のデータを引き継ぎました（Ver.1.1での最終保存：" + when + "）",
+      saved:       "自動保存しました（最終保存：" + when + "）",
+      invalid:     "入力に誤りがあるため保存していません（最終保存：" + when + "）",
+      unavailable: "この端末では自動保存が使えません。計算はそのままお使いいただけます。必要に応じてバックアップをご利用ください。",
+      failed:      "自動保存に失敗しました。計算は引き続きお使いいただけます。必要に応じてバックアップをご利用ください。",
+      corrupt:     "保存データを読み込めなかったため、初期値で開始しました。"
+    };
+    var warn = kind === "unavailable" || kind === "failed" || kind === "corrupt" || kind === "invalid";
+    Array.prototype.forEach.call(document.querySelectorAll(".js-save-status"), function (el) {
+      el.textContent = texts[kind];
+      el.className = "save-status js-save-status" + (warn ? " warn" : "");
+    });
+  }
+
+  /* =====================================================================
+     6. 入力欄づくり
+     ===================================================================== */
+  var els = {};          // key → { input | radios, field, row, def }
+  var groupEls = {};
+
+  function groupFor(f) {
+    var box = $(f.box);
+    if (!f.sub) return box;
+    var gk = f.box + "|" + f.sub;
+    if (!groupEls[gk]) {
+      groupEls[gk] = h("div", { "class": "group" }, [h("h3", { "class": "group-title", text: f.sub })]);
+      box.appendChild(groupEls[gk]);
+    }
+    return groupEls[gk];
+  }
+  function setEnum(key, val) { els[key].radios.forEach(function (r) { r.checked = r.value === val; }); }
+  function getEnum(key) {
+    var found = els[key].radios.filter(function (r) { return r.checked; })[0];
+    return found ? found.value : els[key].def.def;
+  }
+  function enumControl(f, compact) {
+    var name = "f_" + f.group + "_" + f.id, kids = [], radios = [];
+    f.options.forEach(function (o) {
+      var rid = name + "_" + o[0];
+      var r = h("input", { type: "radio", name: name, id: rid, value: o[0], "data-key": f.key });
+      radios.push(r);
+      kids.push(r);
+      kids.push(f.style === "cards"
+        ? h("label", { "for": rid }, [h("span", { "class": "t", text: o[1] }), h("span", { "class": "d", text: o[2] })])
+        : h("label", { "for": rid, text: o[1] }));
+    });
+    var wrap = h("div", { "class": (f.style === "cards" ? "opts" : "seg") + (compact ? " compact" : ""), role: "radiogroup", "aria-label": f.label }, kids);
+    var ctl = compact ? wrap : h("div", { "class": "ctl" }, [f.label && f.style === "cards" ? h("p", { "class": "ctl-label", text: f.label }) : null, wrap]);
+    els[f.key] = { radios: radios, row: ctl, def: f };
+    setEnum(f.key, f.def);
+    return ctl;
+  }
+  function numRow(f) {
+    var dom = "f_" + f.group + "_" + f.id;
+    var input = h("input", { type: "number", id: dom, step: "any", autocomplete: "off", enterkeyhint: "done",
+                             min: String(f.min), max: String(f.max), "data-key": f.key });
+    if (f.mode) input.setAttribute("inputmode", f.mode);
+    input.value = String(f.def);
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") input.blur(); });
+    var field = h("div", { "class": "field" }, [input, h("span", { "class": "unit", text: f.unit })]);
+    var rowEl = h("div", { "class": "item" }, [h("label", { "for": dom, text: f.label }), field]);
+    els[f.key] = { input: input, field: field, row: rowEl, def: f };
+    if (f.pay) {
+      rowEl.classList.add("item-pay");
+      rowEl.appendChild(enumControl(FIELD_BY_KEY[f.pay], true));
+    }
+    return rowEl;
+  }
+  function buildForms() {
+    FIELDS.forEach(function (f) {
+      if (f.inline) return;
+      groupFor(f).appendChild(f.type === "num" ? numRow(f) : enumControl(f, false));
+    });
+  }
+
+  function setForm(st, only) {
+    FIELDS.forEach(function (f) {
+      if (only && only.indexOf(f.group) < 0) return;
+      var val = holderOf(st, f.group)[f.id];
+      if (f.type === "enum") setEnum(f.key, val); else els[f.key].input.value = String(val);
+    });
+    if (!only || only.indexOf("future") >= 0) renderChangeCards(st.future.changes);
+    if (!only || only.indexOf("budget") >= 0) sampleBudget = !!st.budget.sampleData;
+  }
+
+  /* ---- 将来の変更カード ---- */
+  var chgSeq = 0;
+  function targetLabel(v) { return CHANGE_TARGETS.filter(function (o) { return o[0] === v; })[0][1]; }
+  function chgField(labelText, ctl, unit, id) {
+    var field = h("div", { "class": "field" }, [ctl, unit ? h("span", { "class": "unit", text: unit }) : null]);
+    return h("div", { "class": "item" }, [h("label", { "for": id, text: labelText }), field]);
+  }
+  function numInput(id, cls, mode) {
+    var i = h("input", { type: "number", id: id, "class": cls, step: "any", autocomplete: "off", enterkeyhint: "done" });
+    if (mode) i.setAttribute("inputmode", mode);
+    i.addEventListener("keydown", function (e) { if (e.key === "Enter") i.blur(); });
+    return i;
+  }
+  function addChangeCard(c) {
+    var n = ++chgSeq;
+    function id(x) { return "chg" + n + "_" + x; }
+    var label = h("input", { type: "text", id: id("label"), "class": "chg-label", maxlength: "20", placeholder: "名前（例：子どもの大学進学）",
+                             autocomplete: "off", enterkeyhint: "done", "aria-label": "変更の名前" });
+    label.value = c.label;
+    label.addEventListener("keydown", function (e) { if (e.key === "Enter") label.blur(); });
+    var target = h("select", { id: id("target"), "class": "chg-target" }, CHANGE_TARGETS.map(function (o) { return h("option", { value: o[0], text: o[1] }); }));
+    var kind = h("select", { id: id("kind"), "class": "chg-kind" }, CHANGE_KINDS.map(function (o) { return h("option", { value: o[0], text: o[1] }); }));
+    var start = numInput(id("start"), "chg-start", "numeric");
+    var end = numInput(id("end"), "chg-end", "numeric");
+    var amount = numInput(id("amount"), "chg-amount");
+    target.value = c.target; kind.value = c.kind;
+    start.value = String(c.startAge); end.value = String(c.endAge); amount.value = String(c.amount);
+    var del = h("button", { type: "button", "class": "btn small danger chg-del", text: "この変更を削除" });
+    var endRow = chgField("終了年齢（この歳の1年間まで）", end, "歳", id("end"));
+    endRow.classList.add("chg-endrow");
+    var noteEl = h("p", { "class": "chg-note" });
+    var cardEl = h("div", { "class": "chg", role: "group", "aria-label": "将来の変更" }, [
+      h("div", { "class": "chg-head" }, [h("div", { "class": "field" }, [label])]),
+      chgField("対象", target, "", id("target")),
+      chgField("種類", kind, "", id("kind")),
+      chgField("開始年齢（この歳の1年間から）", start, "歳", id("start")),
+      endRow,
+      chgField("年間の増減額（＋増／−減）", amount, "万円/年", id("amount")),
+      noteEl,
+      h("div", { "class": "chg-actions" }, [del])
+    ]);
+    $("changes").appendChild(cardEl);
+    return cardEl;
+  }
+  function renderChangeCards(list) {
+    clear($("changes"));
+    list.forEach(addChangeCard);
+    syncChangeCards();
+  }
+  function syncChangeCards() {
+    var cards = $("changes").children;
+    Array.prototype.forEach.call(cards, function (cardEl) {
+      var kind = cardEl.querySelector(".chg-kind").value;
+      cardEl.querySelector(".chg-endrow").hidden = kind !== "temporary";
+      var tg = targetLabel(cardEl.querySelector(".chg-target").value);
+      var st = cardEl.querySelector(".chg-start").value, en = cardEl.querySelector(".chg-end").value;
+      var am = Number(cardEl.querySelector(".chg-amount").value);
+      var note = cardEl.querySelector(".chg-note");
+      if (!isFinite(am) || cardEl.querySelector(".chg-amount").value === "") { note.textContent = "金額を入力してください。"; return; }
+      note.textContent = tg + "を、" + st + "歳の1年間から" + (kind === "temporary" ? en + "歳の1年間まで" : "ずっと") + "、年 " + sgn(am) + " 万円変えます。";
+    });
+    var n = cards.length;
+    $("addChange").disabled = n >= MAX_CHANGES;
+    $("changeHint").textContent = n === 0 ? "まだ変更は登録されていません。" : (n >= MAX_CHANGES ? "登録できる上限（" + MAX_CHANGES + "件）です。" : "登録数：" + n + "件");
+  }
+
+  /* ---- 画面の入力を読み取って検証する ---- */
+  function prefixFor(f) {
+    var tag = PAGE_LABEL[f.page];
+    if (f.group === "budget") {
+      if (f.id.slice(0, 2) === "s_") tag += "・シンプル";
+      else if (f.id.slice(0, 2) === "d_") tag += "・詳細";
+    }
+    return "【" + tag + "】";
+  }
+  function readAll() {
+    var st = { inputs: {}, budget: {}, alloc: {}, future: { changes: [] } }, errors = [];
+    FIELDS.forEach(function (f) {
+      var hold = holderOf(st, f.group), e = els[f.key];
+      if (f.type === "enum") { hold[f.id] = getEnum(f.key); return; }
+      var text = e.input.value.trim(), n = text === "" ? NaN : Number(text), msg = checkValue(f, n);
+      if (msg) errors.push({ key: f.key, page: f.page, msg: prefixFor(f) + msg }); else hold[f.id] = n;
+    });
+    st.budget.sampleData = sampleBudget;
+    Array.prototype.forEach.call($("changes").children, function (cardEl, i) {
+      var tag = "【将来・変更" + (i + 1) + "】";
+      var kind = cardEl.querySelector(".chg-kind").value, c = { kind: kind, target: cardEl.querySelector(".chg-target").value };
+      c.label = cardEl.querySelector(".chg-label").value.trim().slice(0, 20);
+      var ok = true;
+      [["startAge", ".chg-start"], ["endAge", ".chg-end"], ["amount", ".chg-amount"]].forEach(function (p) {
+        var input = cardEl.querySelector(p[1]), text = input.value.trim(), n = text === "" ? NaN : Number(text);
+        var msg = checkValue(CHANGE_SPECS[p[0]], n);
+        if (p[0] === "endAge" && kind !== "temporary") {          // 継続的のときは終了年齢を使わない
+          c.endAge = isFinite(n) && !msg ? n : c.startAge;
+          return;
+        }
+        if (msg) { errors.push({ el: input, page: "future", msg: tag + msg }); ok = false; } else c[p[0]] = n;
+      });
+      if (ok && kind === "temporary" && c.endAge < c.startAge) {
+        errors.push({ el: cardEl.querySelector(".chg-end"), page: "future", msg: tag + "終了年齢は開始年齢以上にしてください。" });
+        ok = false;
+      }
+      if (ok) st.future.changes.push(c);
+    });
+    return { state: st, errors: errors };
+  }
+
+  function applyVisibility(st) {
+    $("simpleCard").hidden = st.budget.mode !== "simple";
+    $("detailCard").hidden = st.budget.mode !== "detail";
+    $("manualCard").hidden = st.linkMode !== "manual";
+    $("linkedCard").hidden = st.linkMode !== "linked";
+    $("futureKeepNote").hidden = st.future.mode !== "keep";
+    FIELDS.forEach(function (f) {
+      if (f.needs) els[f.key].row.hidden = getEnum(f.needs[0] + "." + f.needs[1]) !== f.needs[2];
+    });
+    syncChangeCards();
+    $("linkHint").textContent = st.linkMode === "linked"
+      ? "「家計」の入力から、年間の投資額と現金の増減を自動で計算して反映します。手動入力の値は使いません（保存は残ります）。"
+      : "「手動入力」では、下の2項目を使ってVer.1.1と同じ計算をします。家計の入力は資産の計算には使われません。";
+  }
+
+  /* =====================================================================
+     7. 画面の描画
+     ===================================================================== */
+  var model = null, picked = END_AGE, activePage = "home", lastChartW = 0;
+
+  function goalRows(m) {
+    return GOAL_FIELDS.map(function (f) {
+      var v = m.v, age = f.goalAge, goal = v[f.id];
+      if (age < v.age) return { f: f, age: age, goal: goal, off: true };
+      var d = m.rows[age - v.age], j = judgeGoal(d.total, goal);
+      var pct = Math.floor(j.rate * 10) / 10;
+      return { f: f, age: age, goal: goal, d: d, j: j, years: age - v.age,
+               shown: j.ok ? Math.max(100, pct) : Math.min(99.9, pct) };
+    });
+  }
+
+  function householdWarnings(m) {
+    var out = [], first = m.hh[1];
+    if (m.balance < -SHORT_EPS) out.push("今年の家計は年間 " + fmtD(-m.balance) + " 万円の赤字です。不足分は現金から取り崩します。");
+    if (isShort(first.cash)) out.push("今年末の現金が " + fmtD(first.cash) + " 万円のマイナスになる見込みです（資金不足）。");
+    var later = m.hh.filter(function (d) { return d.flow && d.age > m.v.age + 1 && isShort(d.cash); })[0];
+    if (later && !isShort(first.cash)) out.push("家計の見通しでは、" + later.age + "歳で現金が不足します（" + fmtD(later.cash) + " 万円）。");
+    if (!m.linked) {
+      var s2 = m.rows.filter(function (d) { return isShort(d.cash); })[0];
+      if (s2) out.push("資産シミュレーター（手動入力）では、" + s2.age + "歳で現金がマイナスになります。");
+    }
+    return out;
+  }
+  function warnBox(lines) {
+    return h("div", { "class": "alert", role: "alert" }, [
+      h("p", { text: "⚠ 現金不足の警告" }),
+      h("ul", {}, lines.map(function (t) { return h("li", { text: t }); })),
+      h("p", { "class": "small", text: "投資資産の自動売却や借入は計上していません。生活費・積立額・配分方式の見直しをご検討ください。" })
+    ]);
+  }
+
+  function limitText(m) {
+    if (!m.linked) return { text: "「家計連動」にすると表示します", cls: "" };
+    var items = goalRows(m).filter(function (g) { return !g.off; })
+      .map(function (g) { return m.limit(g.age, g.goal); }).filter(function (l) { return l.kind !== "na"; });
+    if (!items.length) return { text: "対象の目標がありません", cls: "" };
+    if (items.some(function (l) { return l.kind === "unreachable"; })) return { text: "生活費を0にしても届かない目標があります", cls: "bad" };
+    var oks = items.filter(function (l) { return l.kind === "ok"; });
+    if (!oks.length) return { text: "制約なし（目標は達成済み）", cls: "good" };
+    return { text: fmtD(floorD(Math.min.apply(null, oks.map(function (l) { return l.value; })))) + " 万円/月", cls: "" };
+  }
+
+  function renderHome(m) {
+    var v = m.v, t = m.t, last = m.rows[m.rows.length - 1], kids = [];
+    if (migrated) kids.push(h("div", { "class": "msg ok top-msg", text: "Ver.1.1の保存データを引き継ぎました。資産の計算は「手動入力」のままなので、結果は変わりません。家計を入力したら、「資産」タブで「家計連動」に切り替えられます。" }));
+    if (sampleBudget) kids.push(h("div", { "class": "msg top-msg", text: "家計の入力値は架空のサンプルです。「家計」タブで、ご自身の数字に書き換えてください。" }));
+    var warns = householdWarnings(m);
+    if (warns.length) kids.push(warnBox(warns));
+
+    kids.push(card("現在の総資産", [
+      h("div", { "class": "big" }, [fmt(v.inv + v.cash), h("small", { text: "万円" })]),
+      row("投資資産", fmt(v.inv) + " 万円"),
+      row("現金", fmt(v.cash) + " 万円"),
+      row("60歳時点の予想総資産", fmt(last.total) + " 万円", "", "strong"),
+      row("資産の計算方法", m.linked ? "家計連動" : "手動入力"),
+      disclaimer()
+    ]));
+
+    kids.push(card("今年の家計（年間）", [
+      row("年間収入", fmtD(t.income) + " 万円"),
+      row("年間生活費", fmtD(t.living) + " 万円"),
+      row("年間臨時支出", fmtD(t.oneoff) + " 万円"),
+      row("手取りから支払う投資額", fmtD(t.investCash) + " 万円"),
+      row("年間現金収支", sgn(m.balance) + " 万円", m.balance < -SHORT_EPS ? "bad" : "good", "strong"),
+      row("月間平均収支", sgn(m.balance / 12) + " 万円", m.balance < -SHORT_EPS ? "bad" : ""),
+      row("年末予測現金残高", fmtD(m.yearEndCash) + " 万円", isShort(m.yearEndCash) ? "bad" : ""),
+      isShort(m.yearEndCash) ? h("div", { "class": "inline-alert", text: "資金不足：今年末の現金がマイナスになる見込みです。" }) : null,
+      h("p", { "class": "note", style: "margin-top:8px", text: "年間現金収支 ＝ 年間収入 − 年間生活費 − 年間臨時支出 − 手取りから支払う投資額" })
+    ]));
+
+    var lim = limitText(m), diff = m.limitM - m.livingM;
+    kids.push(card("生活費の上限（月）", [
+      row("現在の月間生活費", fmtD(m.livingM) + " 万円"),
+      row("収支均衡の生活費上限", fmtD(m.limitM) + " 万円", "", "strong"),
+      row("現在の生活費との差額", sgn(diff) + " 万円", diff < -SHORT_EPS ? "bad" : "good"),
+      row("目標達成のための生活費上限", lim.text, lim.cls, "strong"),
+      h("p", { "class": "note", style: "margin-top:8px", text: "収支均衡の上限は「今年の現金収支がちょうど0になる生活費」です。目標達成の上限は「40・45・50歳の目標をすべて達成できる生活費」で、別の基準です。差額がプラスなら、上限まで余裕があります。" })
+    ]));
+
+    var mini = goalRows(m).map(function (g) {
+      if (g.off) return h("div", { "class": "gm" }, [h("div", { "class": "gm-top" }, [h("span", { "class": "age", text: g.age + "歳" }), h("span", { "class": "note", text: "対象外（現在の年齢を過ぎています）" })])]);
+      var bar = h("div", { "class": "bar" }, [h("i")]);
+      bar.firstChild.style.width = Math.max(0, Math.min(100, g.j.rate)) + "%";
+      return h("div", { "class": "gm" }, [
+        h("div", { "class": "gm-top" }, [
+          h("span", { "class": "age", text: g.age + "歳" }),
+          h("span", { "class": "pill" + (g.j.ok ? " ok" : ""), text: g.j.ok ? "達成見込み" : "未達" }),
+          h("span", { "class": "pct " + (g.j.ok ? "good" : ""), text: g.shown.toFixed(1) + "%" })
+        ]),
+        bar,
+        h("div", { "class": "gm-sub", text: "目標 " + fmt(g.goal) + " ／ 予想 " + (g.j.ok ? fmt(g.d.total) : fmt(Math.floor(g.d.total))) + " ／ " +
+                   (g.j.ok ? "超過 +" + fmt(Math.floor(Math.max(0, g.d.total - g.goal))) : "不足 " + fmt(Math.ceil(g.j.gap))) + " 万円" })
+      ]);
+    });
+    var toAsset = h("button", { type: "button", "class": "btn small block", text: "資産の詳細を見る", style: "margin-top:10px" });
+    toAsset.addEventListener("click", function () { setTab("asset"); });
+    kids.push(card("目標達成状況", mini.concat([toAsset])));
+    fill($("homeBody"), kids);
+  }
+
+  function renderBudget(m) {
+    var t = m.t, bad = m.balance < -SHORT_EPS;
+    fill($("budgetBar"), [
+      h("span", {}, ["年間現金収支 ", h("b", { "class": bad ? "bad" : "good", text: sgn(m.balance) + " 万円" })]),
+      h("span", {}, ["月平均 ", h("b", { "class": bad ? "bad" : "", text: sgn(m.balance / 12) + " 万円" })])
+    ]);
+    var notice = [];
+    if (sampleBudget) notice.push(h("div", { "class": "msg top-msg", text: "入力値は架空のサンプルです。ご自身の数字に書き換えてください。" }));
+    if (!m.linked) {
+      var go = h("button", { type: "button", "class": "btn small", text: "資産タブで切り替える" });
+      go.addEventListener("click", function () { setTab("asset"); });
+      notice.push(h("div", { "class": "msg top-msg" }, ["現在、資産の計算は「手動入力」です。この画面の結果を資産の計算に反映するには「家計連動」に切り替えてください。", h("br"), go]));
+    }
+    fill($("budgetNotice"), notice);
+
+    var diff = m.limitM - m.livingM;
+    var kids = [
+      row(m.st.budget.mode === "simple" ? "計算に使用中：シンプルモード" : "計算に使用中：詳細モード", "", "", "strong"),
+      row("年間収入", fmtD(t.income) + " 万円"),
+      row("年間生活費", fmtD(t.living) + " 万円"),
+      row("年間臨時支出", fmtD(t.oneoff) + " 万円"),
+      row("手取りから支払う年間投資額", fmtD(t.investCash) + " 万円"),
+      row("年間現金収支", sgn(m.balance) + " 万円", bad ? "bad" : "good", "strong"),
+      row("月間平均収支", sgn(m.balance / 12) + " 万円", bad ? "bad" : ""),
+      row("収支均衡の月間生活費上限", fmtD(m.limitM) + " 万円", "", "strong"),
+      row("現在の月間生活費", fmtD(m.livingM) + " 万円"),
+      row("現在の生活費との差額", sgn(diff) + " 万円", diff < -SHORT_EPS ? "bad" : "good"),
+      row("年末予測現金残高", fmtD(m.yearEndCash) + " 万円", isShort(m.yearEndCash) ? "bad" : "", "strong")
+    ];
+    if (t.investPayroll > 0) kids.push(row("参考：給与天引き済みの年間投資額（現金収支には含めない）", fmtD(t.investPayroll) + " 万円"));
+    var warns = householdWarnings(m);
+    if (warns.length) kids.push(warnBox(warns));
+    kids.push(h("p", { "class": "note", style: "margin-top:8px", text: "収支均衡の生活費上限 ＝（年間収入 − 年間臨時支出 − 手取りから支払う年間投資額）÷ 12。将来の資産目標を達成するための上限は、ホームと資産で確認できます。" }));
+    fill($("budgetResult"), [card("計算結果", kids)]);
+  }
+
+  function renderLinkedBody(m) {
+    var f1 = m.hh[1].flow;
+    fill($("linkedBody"), [
+      row("年間投資額（合計）", fmtD(m.firstInvest) + " 万円", "", "strong"),
+      row("　手取りから支払う投資", fmtD(f1.investCash) + " 万円"),
+      row("　給与天引き済みの積立", fmtD(f1.investPayroll) + " 万円"),
+      row("　余剰資金からの追加投資", fmtD(f1.extra) + " 万円"),
+      row("年間現金増減額", sgn(f1.balance - f1.extra) + " 万円", isShort(m.hh[1].cash) ? "bad" : "", "strong"),
+      h("p", { "class": "note", style: "margin-top:8px", text: "初年度の値です。「将来」で変動を反映している場合は、年ごとに変わります。" })
+    ]);
+  }
+
+  function renderAsset(m) {
+    var v = m.v, last = m.rows[m.rows.length - 1];
+    renderLinkedBody(m);
+    fill($("premise"), [
+      row("現在の年齢", v.age + " 歳"), row("現在の投資資産", fmt(v.inv) + " 万円"), row("現在の現金資産", fmt(v.cash) + " 万円"),
+      row("想定年間運用利回り", v.rate + " %"), row("資産の計算方法", m.linked ? "家計連動" : "手動入力")
+    ]);
+
+    var total = $("total");
+    clear(total);
+    total.appendChild(document.createTextNode(fmt(last.total)));
+    total.appendChild(h("small", { text: "万円" }));
+    fill($("summary"), [
+      row("投資資産", fmt(last.inv) + " 万円"),
+      row(isShort(last.cash) ? "現金（資金不足）" : "現金", fmt(last.cash) + " 万円", isShort(last.cash) ? "bad" : ""),
+      row("投資元本", fmt(last.paid) + " 万円"),
+      row("運用益", fmt(last.gain) + " 万円", last.gain < 0 ? "bad" : "good")
+    ]);
+    var short = m.rows.filter(function (d) { return isShort(d.cash); })[0];
+    fill($("shortWarn"), [short ? h("div", { "class": "inline-alert", text:
+      "⚠ 資金不足：" + short.age + "歳で現金がマイナスになります（" + END_AGE + "歳時点：" + fmt(last.cash) + " 万円）。投資資産の売却や借入は計上していません。" }) : null]);
+
+    // 目標カード
+    var box = $("goals");
+    clear(box);
+    goalRows(m).forEach(function (g) {
+      var c = h("section", { "class": "card" }, [h("h2", { text: g.age + "歳の目標" })]);
+      if (g.off) {
+        c.appendChild(h("p", { "class": "note", text: "現在の年齢を過ぎているため対象外です。" }));
+        box.appendChild(c);
+        return;
+      }
+      c.appendChild(h("div", { "class": "rate " + (g.j.ok ? "good" : "") }, [
+        g.shown.toFixed(1) + "%",
+        h("span", { "class": "pill" + (g.j.ok ? " ok" : ""), text: g.j.ok ? "達成見込み" : "未達" })
+      ]));
+      var bar = h("div", { "class": "bar" }, [h("i")]);
+      bar.firstChild.style.width = Math.max(0, Math.min(100, g.j.rate)) + "%";
+      c.appendChild(bar);
+      c.appendChild(row("目標額", fmt(g.goal) + " 万円"));
+      // 未達のときは「表示する予想資産＋不足金額＝目標額」になるよう、予想資産を切り捨てて表示する
+      c.appendChild(row("予想資産", (g.j.ok ? fmt(g.d.total) : fmt(Math.floor(g.d.total))) + " 万円"));
+      c.appendChild(g.j.ok
+        ? row("超過額", "+" + fmt(Math.floor(Math.max(0, g.d.total - g.goal))) + " 万円", "good")
+        : row("不足金額", fmt(Math.ceil(g.j.gap)) + " 万円", "bad"));
+      if (g.years > 0) {
+        var req = requiredFor(m, g.age, g.goal);
+        c.appendChild(row("必要な年間積立" + (m.linked ? "（初年度の投資額＋追加分）" : ""), fmt(Math.ceil(req.total - 1e-9)) + " 万円"));
+        c.appendChild(row("追加で必要な年間積立", fmt(Math.ceil(req.additional - 1e-9)) + " 万円"));
+      }
+      if (m.linked && g.years > 0) {
+        var l = m.limit(g.age, g.goal);
+        c.appendChild(row("目標達成の月間生活費上限",
+          l.kind === "ok" ? fmtD(floorD(l.value)) + " 万円" : (l.kind === "unreachable" ? "生活費0でも届きません" : "制約なし"),
+          l.kind === "unreachable" ? "bad" : ""));
+      }
+      box.appendChild(c);
+    });
+
+    renderChart(m);
+    renderPicked(m);
+    var body = $("tbody");
+    clear(body);
+    var marks = {};
+    GOAL_FIELDS.forEach(function (f) { marks[f.goalAge] = true; });
+    m.rows.forEach(function (d) {
+      var tr = h("tr", { "class": marks[d.age] ? "mark" : "" }, [
+        h("td", {}, [d.age + "歳", d.cash < -0.5 ? h("small", { text: "資金不足" }) : null])
+      ]);
+      [d.total, d.inv, d.cash, d.paid, d.gain].forEach(function (n) {
+        tr.appendChild(h("td", { "class": n < -0.5 ? "neg" : "", text: fmt(n) }));
+      });
+      body.appendChild(tr);
+    });
+  }
+
+  function renderChart(m) {
+    var box = $("chart"), rows = m.rows, v = m.v;
+    if (!box.clientWidth) return;   // 非表示のときは描かない（表示した時に描く）
+    var W = Math.max(280, box.clientWidth);
+    lastChartW = W;
+    var H = W < 500 ? 340 : 400, L = 48, R = 6, T = 14, B = 28;
+    var goalAt = {};
+    GOAL_FIELDS.forEach(function (f) { if (f.goalAge >= v.age) goalAt[f.goalAge] = v[f.id]; });
+    var highs = [], lows = [0];
+    rows.forEach(function (d) {
+      highs.push(Math.max(0, d.inv) + Math.max(0, d.cash));
+      lows.push(Math.min(0, d.cash));
+      if (goalAt[d.age] !== undefined) highs.push(goalAt[d.age]);
+    });
+    var max = Math.max.apply(null, highs.concat(1)), min = Math.min.apply(null, lows);
+    var raw = (max - min) / 4, pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    var step = [1, 2, 2.5, 5, 10].map(function (k) { return k * pow; }).filter(function (x) { return x >= raw; })[0];
+    max = Math.ceil(max / step) * step;
+    min = Math.floor(min / step) * step;
+    var slot = (W - L - R) / rows.length, bw = Math.min(slot * 0.72, 28);
+    function y(n) { return T + (max - n) / (max - min) * (H - T - B); }
+    function bar(x, from, to, cls) { return s("rect", { x: x, y: y(to), width: bw, height: Math.max(0, y(from) - y(to)), "class": cls }); }
+    var last = rows[rows.length - 1];
+    var svg = s("svg", { viewBox: "0 0 " + W + " " + H, role: "img",
+      "aria-label": "年齢別の資産推移グラフ。" + v.age + "歳から" + END_AGE + "歳まで。" + END_AGE + "歳時点の総資産は" + fmt(last.total) + "万円。" });
+    for (var g = min; g <= max + step / 2; g += step) {
+      svg.appendChild(s("line", { x1: L, x2: W - R, y1: y(g), y2: y(g), "class": "c-grid" }));
+      svg.appendChild(s("text", { x: L - 6, y: y(g) + 4, "text-anchor": "end", "class": "c-tick" }, [fmt(g)]));
+    }
+    rows.forEach(function (d, i) {
+      var cx = L + slot * i + slot / 2, x = cx - bw / 2, inv = Math.max(0, d.inv);
+      if (picked === d.age) svg.appendChild(s("rect", { x: cx - slot / 2, y: T, width: slot, height: H - T - B, "class": "c-sel" }));
+      svg.appendChild(bar(x, 0, inv, "b-inv"));
+      svg.appendChild(d.cash >= 0 ? bar(x, inv, inv + d.cash, "b-cash") : bar(x, d.cash, 0, "b-bad"));
+      if (goalAt[d.age] !== undefined) {
+        var gy = y(goalAt[d.age]);
+        svg.appendChild(s("path", { d: "M" + cx + " " + (gy - 7) + "l6 7l-6 7l-6 -7z", "class": "c-goal" }));
+      }
+      if (d.age % 5 === 0) svg.appendChild(s("text", { x: cx, y: H - 8, "text-anchor": "middle", "class": "c-tick" }, [d.age + "歳"]));
+      svg.appendChild(s("rect", { x: cx - slot / 2, y: T, width: slot, height: H - T - B, fill: "transparent", "data-age": String(d.age) }));
+    });
+    fill(box, [svg]);
+  }
+
+  function renderPicked(m) {
+    var slider = $("ageSlider");
+    slider.min = String(m.v.age);
+    slider.max = String(END_AGE);
+    if (picked < m.v.age || picked > END_AGE) picked = END_AGE;
+    var p = m.rows.filter(function (d) { return d.age === picked; })[0];
+    $("ageOut").textContent = picked + "歳";
+    slider.value = String(picked);
+    fill($("picked"), p ? [
+      row(p.age + "歳の総資産", fmt(p.total) + " 万円"),
+      row("投資資産", fmt(p.inv) + " 万円"),
+      row(isShort(p.cash) ? "現金（資金不足）" : "現金", fmt(p.cash) + " 万円", isShort(p.cash) ? "bad" : "")
+    ] : []);
+  }
+
+  function renderFuture(m) {
+    var head = ["期間", "年間収入", "生活費", "臨時支出", "手取りから投資", "天引き投資", "現金収支", "追加投資", "現金残高"];
+    var tbody = h("tbody");
+    m.hh.forEach(function (d) {
+      if (!d.flow) return;
+      var f = d.flow, short = isShort(d.cash);
+      var tr = h("tr", {}, [h("td", {}, [(d.age - 1) + "→" + d.age + "歳", short ? h("small", { text: "資金不足" }) : null])]);
+      [f.income, f.living, f.oneoff, f.investCash, f.investPayroll, f.balance, f.extra, d.cash].forEach(function (n, i) {
+        var neg = (i === 5 || i === 7) && n < -SHORT_EPS;
+        tr.appendChild(h("td", { "class": neg ? "neg" : "", text: fmtD(n) }));
+      });
+      tbody.appendChild(tr);
+    });
+    var table = h("table", { "class": "wide" }, [
+      h("caption", { "class": "sr-only", text: "年齢別の家計の見通し（万円）" }),
+      h("thead", {}, [h("tr", {}, head.map(function (t) { return h("th", { scope: "col", text: t }); }))]),
+      tbody
+    ]);
+    fill($("futureResult"), [card("年ごとの家計の見通し（万円）", [
+      h("div", { "class": "scroll", tabindex: "0", role: "region", "aria-label": "年ごとの家計の見通しの表（横にスクロールできます）" }, [table]),
+      h("p", { "class": "note", style: "margin-top:8px", text: "「35→36歳」は、35歳から36歳になるまでの1年間です。収支は年末に反映します。家計の入力から計算した見通しで、資産の計算方法が手動入力でも表示します。" })
+    ])]);
+  }
+
+  function renderPage(p) {
+    if (!model) return;
+    if (p === "home") renderHome(model);
+    else if (p === "budget") renderBudget(model);
+    else if (p === "asset") renderAsset(model);
+    else if (p === "future") renderFuture(model);
+  }
+
+  /* =====================================================================
+     8. 再計算と自動保存
+     ===================================================================== */
+  function markErrors(errors) {
+    FIELDS.forEach(function (f) { if (f.type === "num") els[f.key].field.classList.remove("invalid"); });
+    Array.prototype.forEach.call(document.querySelectorAll("#changes .field.invalid"), function (e) { e.classList.remove("invalid"); });
+    errors.forEach(function (e) {
+      var fld = e.key ? els[e.key].field : (e.el.closest ? e.el.closest(".field") : null);
+      if (fld) fld.classList.add("invalid");
+    });
+    var bad = {};
+    errors.forEach(function (e) { bad[e.page] = true; });
+    Array.prototype.forEach.call($("nav").querySelectorAll("button"), function (b) {
+      var dot = b.querySelector(".dot");
+      if (bad[b.getAttribute("data-page")] && !dot) b.appendChild(h("span", { "class": "dot", "aria-hidden": "true" }));
+      if (!bad[b.getAttribute("data-page")] && dot) b.removeChild(dot);
+    });
+  }
+
+  function showErrors(errors) {
+    var box = $("error");
+    if (!errors.length) { box.hidden = true; return; }
+    var list = h("ul", {}, errors.map(function (e) {
+      var btn = h("button", { type: "button", "class": "errlink", text: e.msg });
+      btn.addEventListener("click", function () { goToError(e); });
+      return h("li", {}, [btn]);
+    }));
+    fill(box, [h("p", { text: "入力に誤りがあります。直すと結果が表示されます。" }), list]);
+    box.hidden = false;
+  }
+
+  function goToError(e) {
+    var target;
+    if (e.key) {
+      var f = FIELD_BY_KEY[e.key];
+      if (f.needs) setEnum(f.needs[0] + "." + f.needs[1], f.needs[2]);
+      if (f.group === "budget") {
+        if (f.id.slice(0, 2) === "s_") setEnum("budget.mode", "simple");
+        else if (f.id.slice(0, 2) === "d_") setEnum("budget.mode", "detail");
+      }
+      target = els[e.key].input;
+    } else { target = e.el; }
+    applyVisibility(readAll().state);
+    setTab(e.page);
+    try { target.scrollIntoView({ block: "center" }); target.focus(); } catch (x) { /* 続行 */ }
+  }
+
+  function update(opts) {
+    var save = !opts || opts.save !== false;
+    var r = readAll();
+    applyVisibility(r.state);
+    markErrors(r.errors);
+    var results = document.querySelectorAll(".res");
+    if (r.errors.length) {
+      showErrors(r.errors);
+      Array.prototype.forEach.call(results, function (e) { e.hidden = true; });
+      model = null;
+      if (save) showSaveStatus("invalid");
+      return;
+    }
+    showErrors([]);
+    Array.prototype.forEach.call(results, function (e) { e.hidden = false; });
+    model = compute(r.state);
+    renderPage(activePage);
+    if (save) {
+      var res = Store.save(r.state);
+      if (res.status === "ok") { lastSaved = res.at; migrated = false; showSaveStatus("saved"); }
+      else showSaveStatus(res.status);
+    }
+  }
+
+  /* =====================================================================
+     9. 確認ダイアログ（キャンセルが最初に選ばれている）
+     ===================================================================== */
+  var modalOpen = false;
+  function confirmDialog(o) {
+    return new Promise(function (resolve) {
+      if (modalOpen) { resolve(false); return; }
+      modalOpen = true;
+      var app = $("app"), prev = document.activeElement;
+      var okBtn = h("button", { type: "button", "class": "btn " + (o.danger ? "danger-fill" : "primary"), text: o.okLabel });
+      var cancelBtn = h("button", { type: "button", "class": "btn", text: "キャンセル" });
+      var kids = [h("h3", { id: "dlgTitle", text: o.title }), h("p", { id: "dlgDesc", "class": "dlg-text", text: o.message })];
+      if (o.details && o.details.length) {
+        var dl = h("dl", { "class": "dlg-details" });
+        o.details.forEach(function (d) { dl.appendChild(h("dt", { text: d[0] })); dl.appendChild(h("dd", { text: d[1] })); });
+        kids.push(dl);
+      }
+      kids.push(h("div", { "class": "dlg-actions" }, [okBtn, cancelBtn]));
+      var dlg = h("div", { "class": "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "dlgTitle", "aria-describedby": "dlgDesc" }, kids);
+      var back = h("div", { "class": "backdrop" }, [dlg]);
+      function close(result) {
+        document.removeEventListener("keydown", onKey, true);
+        document.body.removeChild(back);
+        document.body.classList.remove("modal-open");
+        app.removeAttribute("aria-hidden");
+        try { app.inert = false; } catch (e) { /* 未対応でも問題なし */ }
+        modalOpen = false;
+        if (prev && prev.focus && document.body.contains(prev)) prev.focus();
+        resolve(result);
+      }
+      function onKey(e) {
+        if (e.key === "Escape") { e.preventDefault(); close(false); }
+        else if (e.key === "Tab") {
+          e.preventDefault();
+          var items = [okBtn, cancelBtn], i = items.indexOf(document.activeElement);
+          var next = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : (i === items.length - 1 ? 0 : i + 1);
+          items[next].focus();
+        }
+      }
+      okBtn.addEventListener("click", function () { close(true); });
+      cancelBtn.addEventListener("click", function () { close(false); });
+      back.addEventListener("click", function (e) { if (e.target === back) close(false); });
+      document.addEventListener("keydown", onKey, true);
+      document.body.appendChild(back);
+      document.body.classList.add("modal-open");
+      app.setAttribute("aria-hidden", "true");
+      try { app.inert = true; } catch (e) { /* 未対応でも問題なし */ }
+      cancelBtn.focus();
+    });
+  }
+
+  /* =====================================================================
+     10. バックアップ・復元・初期化
+     ===================================================================== */
+  function dataMsg(kind, text) { fill($("dataMsg"), text ? [h("div", { "class": "msg " + kind, text: text })] : []); }
+
+  function downloadText(name, text) {
+    var blob = new Blob([text], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = h("a", { href: url, download: name });
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  }
+
+  function doBackup() {
+    var r = readAll();
+    if (r.errors.length) { dataMsg("err", "入力に誤りがあります。直してからバックアップを保存してください。"); return; }
+    try {
+      var name = "kazokushisan-backup-" + fileStamp(new Date()) + ".json";
+      downloadText(name, JSON.stringify(buildEnvelope(r.state), null, 2));
+      dataMsg("ok", "バックアップファイルを作成しました：" + name);
+    } catch (e) { dataMsg("err", "バックアップファイルを作成できませんでした。"); }
+  }
+
+  function doRestore(file) {
+    var fileInput = $("restoreFile");
+    function done() { fileInput.value = ""; }
+    if (file.size > MAX_FILE_BYTES) { done(); dataMsg("err", "読み込めませんでした：ファイルが大きすぎます。"); return; }
+    var reader = new FileReader();
+    reader.onerror = function () { done(); dataMsg("err", "読み込めませんでした：ファイルを開けませんでした。"); };
+    reader.onload = function () {
+      done();
+      var p = parseEnvelope(String(reader.result));
+      if (!p.ok) { dataMsg("err", "読み込めませんでした：" + p.error); return; }
+      var st = p.state;
+      var details = [
+        ["ファイル名", file.name],
+        ["バックアップ作成日時", p.savedAt ? stamp(p.savedAt) : "不明"],
+        ["ファイルの形式", p.fromV1 ? "Ver.1.1" : "Ver.1.2"],
+        ["年齢", st.inputs.age + " 歳"],
+        ["投資資産 / 現金", fmt(st.inputs.inv) + " 万円 / " + fmt(st.inputs.cash) + " 万円"]
+      ];
+      if (!p.fromV1) details.push(["資産の計算方法", st.linkMode === "linked" ? "家計連動" : "手動入力"]);
+      confirmDialog({
+        title: "バックアップから復元しますか？",
+        message: p.fromV1
+          ? "Ver.1.1のバックアップです。資産の入力（年齢・資産・積立・目標など）だけを、このファイルの内容に置き換えます。家計・将来・配分の設定は、いまのまま残ります。元に戻せないため、必要なら先にバックアップを保存してください。"
+          : "いまの入力内容は、このファイルの内容に置き換わります。元に戻せないため、必要なら先にバックアップを保存してください。",
+        details: details, okLabel: "復元する", danger: true
+      }).then(function (ok) {
+        if (!ok) { dataMsg("", "復元をキャンセルしました。"); return; }
+        if (p.fromV1) setForm(st, ["inputs"]); else setForm(st);
+        picked = END_AGE;
+        update({ save: true });
+        dataMsg("ok", "バックアップから復元しました。");
+      });
+    };
+    reader.readAsText(file);
+  }
+
+  function doReset() {
+    confirmDialog({
+      title: "初期値に戻しますか？",
+      message: "すべての入力内容（家計・将来の変更を含む）が初期値（サンプル）に戻り、自動保存されているデータも初期値で上書きされます。必要なら先にバックアップを保存してください。",
+      okLabel: "初期値に戻す", danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      setForm(defaultState());
+      picked = END_AGE;
+      update({ save: true });
+      dataMsg("ok", "初期値に戻しました。");
+    });
+  }
+
+  /* =====================================================================
+     11. 画面の切り替え（固定ナビゲーション）
+     ===================================================================== */
+  var NAV_ICONS = {
+    home: ["M3 11l9-8 9 8", "M5 10v10h14V10", "M10 20v-6h4v6"],
+    budget: ["M5 4h14v16H5z", "M9 9h6", "M9 13h6", "M9 17h3"],
+    asset: ["M4 20V4", "M4 20h16", "M8 16l4-5 3 3 5-7"],
+    future: ["M4 6h16v14H4z", "M4 10h16", "M8 3v4", "M16 3v4"],
+    settings: ["M4 7h10", "M18 7h2", "M4 17h2", "M10 17h10", "M14 4v6", "M6 14v6"]
+  };
+  function buildNav() {
+    PAGES.forEach(function (p) {
+      var svg = s("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8",
+                           "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+        NAV_ICONS[p[0]].map(function (d) { return s("path", { d: d }); }));
+      var b = h("button", { type: "button", "data-page": p[0] }, [svg, h("span", { text: p[1] })]);
+      b.addEventListener("click", function () {
+        if (activePage === p[0]) window.scrollTo(0, 0); else setTab(p[0]);
+      });
+      $("nav").appendChild(b);
+    });
+  }
+  function setTab(p) {
+    if (!PAGE_LABEL[p]) p = "home";
+    var changed = p !== activePage;
+    activePage = p;
+    PAGES.forEach(function (pg) { $("page-" + pg[0]).hidden = pg[0] !== p; });
+    Array.prototype.forEach.call($("nav").querySelectorAll("button"), function (b) {
+      if (b.getAttribute("data-page") === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    try { history.replaceState(null, "", "#" + p); } catch (e) { /* 保存できなくても続行 */ }
+    renderPage(p);
+    if (changed) window.scrollTo(0, 0);
+  }
+
+  /* =====================================================================
+     12. 起動
+     ===================================================================== */
+  buildNav();
+  buildForms();
+
+  var loaded = Store.load();
+  if (loaded.status === "ok") {
+    setForm(loaded.state);
+    lastSaved = loaded.savedAt;
+    migrated = loaded.fromV1;
+  } else {
+    setForm(defaultState());
+  }
+  var initial = (location.hash || "").replace("#", "");
+  activePage = PAGE_LABEL[initial] ? initial : "home";
+  setTab(activePage);
+  update({ save: false });
+  showSaveStatus(loaded.status === "ok" ? (migrated ? "migrated" : "restored") : loaded.status);
+
+  function onEdit(e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    var key = t.getAttribute("data-key");
+    var inChanges = t.closest && t.closest("#changes");
+    if (!key && !inChanges) return;
+    if (key && t.type === "number" && key.indexOf("budget.") === 0) sampleBudget = false;
+    update({ save: true });
+  }
+  document.addEventListener("input", onEdit);
+  document.addEventListener("change", onEdit);
+
+  $("addChange").addEventListener("click", function () {
+    if ($("changes").children.length >= MAX_CHANGES) return;
+    var age = parseInt(els["inputs.age"].input.value, 10);
+    if (!(age >= 18 && age <= 59)) age = 35;
+    var start = Math.min(59, age + 5);
+    var cardEl = addChangeCard({ label: "", target: "living", kind: "ongoing", startAge: start, endAge: start, amount: 0 });
+    syncChangeCards();
+    update({ save: true });
+    try { cardEl.querySelector(".chg-label").focus(); } catch (e) { /* 続行 */ }
+  });
+  $("changes").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".chg-del") : null;
+    if (!btn) return;
+    var cardEl = btn.closest(".chg"), name = cardEl.querySelector(".chg-label").value.trim();
+    confirmDialog({
+      title: "この変更を削除しますか？",
+      message: "「" + (name || "名前なしの変更") + "」を削除します。元に戻せません。",
+      okLabel: "削除する", danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      cardEl.parentNode.removeChild(cardEl);
+      update({ save: true });
+    });
+  });
+
+  $("resetBtn").addEventListener("click", doReset);
+  $("backupBtn").addEventListener("click", doBackup);
+  $("restoreBtn").addEventListener("click", function () { dataMsg("", ""); $("restoreFile").click(); });
+  $("restoreFile").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) doRestore(f);
+  });
+  $("toBasic").addEventListener("click", function () {
+    setTab("settings");
+    try { $("basicCard").scrollIntoView({ block: "start" }); } catch (e) { /* 続行 */ }
+  });
+
+  $("chart").addEventListener("click", function (e) {
+    var a = e.target.getAttribute && e.target.getAttribute("data-age");
+    if (a && model) { picked = Number(a); renderChart(model); renderPicked(model); }
+  });
+  $("ageSlider").addEventListener("input", function (e) {
+    if (!model) return;
+    picked = Number(e.target.value);
+    renderChart(model);
+    renderPicked(model);
+  });
+
+  window.addEventListener("resize", function () {
+    if (model && activePage === "asset" && $("chart").clientWidth !== lastChartW) renderChart(model);
+  });
+  window.addEventListener("hashchange", function () {
+    var p = (location.hash || "").replace("#", "");
+    if (PAGE_LABEL[p] && p !== activePage) setTab(p);
+  });
+
+  // スマホで入力中は、固定メニューを隠してキーボードと重ならないようにする
+  document.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (t && t.matches && t.matches("input:not([type=radio]):not([type=range]):not([type=file]), select")) document.body.classList.add("typing");
+  });
+  document.addEventListener("focusout", function () {
+    setTimeout(function () {
+      var a = document.activeElement;
+      if (!(a && a.matches && a.matches("input:not([type=radio]):not([type=range]):not([type=file]), select"))) document.body.classList.remove("typing");
+    }, 80);
+  });
+
+  var toTop = $("toTop");
+  window.addEventListener("scroll", function () { toTop.classList.toggle("on", window.scrollY > 500); }, { passive: true });
+  toTop.addEventListener("click", function () {
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+  });
+})();
+</script>
+</body>
+</html>
